@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UnBG — Free HD Background Remover. No signup, no watermark, no upload.</title>
+  <meta name="description" content="Remove the background from any photo in full HD, for free. Runs entirely in your browser: your photos never leave your device. No account, no watermark, no limits.">
+  <meta property="og:title" content="UnBG — Free HD Background Remover">
+  <meta property="og:description" content="Full-resolution background removal, free forever. Your photos stay on your device.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='14' r='6' fill='white'/%3E%3Cpath d='M6 28c2-6 6-8 10-8s8 2 10 8' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"></span>
+      <span>UnBG</span>
+    </a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a class="support" href="#support">Keep it free ♥</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Remove backgrounds in full HD.<br><em>Free. No signup. No watermark.</em></h1>
+      <p class="sub">Everything runs on your device. Your photos are never uploaded anywhere.</p>
+
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose or drop images">
+        <input id="file" type="file" accept="image/*" multiple hidden>
+        <div class="drop-inner">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 4v12"/><path d="m7 9 5-5 5 5"/></svg>
+          <strong>Drop photos here</strong>
+          <span>or click to choose · paste from clipboard works too</span>
+          <span class="formats">JPG, PNG, WEBP, HEIC* · any size · several at once</span>
+        </div>
+      </div>
+
+      <div id="status" class="status" hidden>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <div id="status-text">Preparing…</div>
+      </div>
+    </section>
+
+    <section id="results" class="results" aria-live="polite"></section>
+
+    <section id="how" class="info">
+      <h2>How it works</h2>
+      <div class="grid">
+        <div><strong>1. Your browser downloads the model once.</strong> About 100&nbsp;MB, cached afterwards. The first run takes a moment; every run after that is fast.</div>
+        <div><strong>2. The AI runs on your own hardware.</strong> It uses your GPU when available. Nothing is sent to a server, so there is nothing to leak, log, or sell.</div>
+        <div><strong>3. You get the original resolution back.</strong> The cutout is applied to your full-size photo. No downscaling, no paid "HD" tier.</div>
+      </div>
+    </section>
+
+    <section id="support" class="info support-box">
+      <h2>Why is this free?</h2>
+      <p>Because the hard part, the computing, happens on your machine instead of ours. That means we have no server bill per photo, so we do not need to charge you for it. Hosting costs a little, and this page carries one unobtrusive ad to cover it. If it saved you time, you can also <a id="donate" href="#" rel="noopener">buy us a coffee</a>.</p>
+      <!-- Ad slot: paste your ad network's tag inside #ad-slot and remove the `hidden` attribute. Keep it to one. -->
+      <aside id="ad-slot" class="ad-slot" hidden></aside>
+    </section>
+
+    <section id="faq" class="info">
+      <h2>FAQ</h2>
+      <details><summary>Is it really free, with no catch?</summary><p>Yes. No account, no credits, no watermark, no resolution cap. Download as many as you like.</p></details>
+      <details><summary>Where do my photos go?</summary><p>Nowhere. Open your browser's network tab if you like: after the model is downloaded, no requests leave the page.</p></details>
+      <details><summary>Why is the first run slow?</summary><p>Your browser is downloading the model and compiling it for your GPU. It is cached after that, so reloads are quick.</p></details>
+      <details><summary>Does it work on my phone?</summary><p>Yes on recent phones. Very old devices may run out of memory on huge images; try a smaller photo if it fails.</p></details>
+      <details><summary>What about HEIC photos from iPhone?</summary><p>Safari opens them directly. In Chrome and Firefox, HEIC is not supported yet; export as JPG first.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    <span>Model: BiRefNet lite (MIT) · Runs with Transformers.js · Open and free.</span>
+  </footer>
+
+  <template id="card-tpl">
+    <article class="card">
+      <div class="view">
+        <div class="checker"></div>
+        <img class="out" alt="Result with background removed">
+        <div class="compare" hidden>
+          <img class="orig" alt="Original">
+        </div>
+        <div class="spinner"><div></div><span>Removing background…</span></div>
+      </div>
+      <div class="controls">
+        <label class="cmp-label"><input type="range" class="cmp" min="0" max="100" value="100"> <span>Compare</span></label>
+        <div class="bgs" role="group" aria-label="Background">
+          <button class="bg active" data-bg="transparent" title="Transparent"><span class="sw checker"></span></button>
+          <button class="bg" data-bg="#ffffff" title="White"><span class="sw" style="background:#fff"></span></button>
+          <button class="bg" data-bg="#000000" title="Black"><span class="sw" style="background:#000"></span></button>
+          <button class="bg" data-bg="#1f6feb" title="Blue"><span class="sw" style="background:#1f6feb"></span></button>
+          <label class="bg custom" title="Custom colour"><input type="color" value="#ff6b6b"><span class="sw rainbow"></span></label>
+        </div>
+        <div class="actions">
+          <span class="meta"></span>
+          <a class="download btn" download>Download PNG</a>
+          <button class="remove btn ghost" title="Remove">✕</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

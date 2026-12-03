@@ -8,18 +8,25 @@
   <meta property="og:title" content="UnBG — Free HD Background Remover">
   <meta property="og:description" content="Full-resolution background removal, free forever. Your photos stay on your device.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='14' r='6' fill='white'/%3E%3Cpath d='M6 28c2-6 6-8 10-8s8 2 10 8' fill='white'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"UnBG","url":"https://waakcat-yrn.github.io/unbg/",
+   "applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires a modern browser",
+   "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+   "description":"Free HD background remover that runs entirely in your browser. No signup, no watermark, no upload."}
+  </script>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="/">
+    <a class="brand" href="./">
       <span class="logo" aria-hidden="true"></span>
       <span>UnBG</span>
     </a>
     <nav>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
-      <a class="support" href="#support">Keep it free ♥</a>
+      <a class="support donate-link" href="#support">Keep it free ♥</a>
     </nav>
   </header>
 
@@ -46,6 +53,9 @@
 
     <section id="results" class="results" aria-live="polite"></section>
 
+    <!-- The one ad on the page. Filled from config.js (adsense.client + adsense.slot); stays hidden until set. -->
+    <aside id="ad-slot" class="ad-slot" hidden aria-label="Advertisement"></aside>
+
     <section id="how" class="info">
       <h2>How it works</h2>
       <div class="grid">
@@ -57,9 +67,7 @@
 
     <section id="support" class="info support-box">
       <h2>Why is this free?</h2>
-      <p>Because the hard part, the computing, happens on your machine instead of ours. That means we have no server bill per photo, so we do not need to charge you for it. Hosting costs a little, and this page carries one unobtrusive ad to cover it. If it saved you time, you can also <a id="donate" href="#" rel="noopener">buy us a coffee</a>.</p>
-      <!-- Ad slot: paste your ad network's tag inside #ad-slot and remove the `hidden` attribute. Keep it to one. -->
-      <aside id="ad-slot" class="ad-slot" hidden></aside>
+      <p>Because the hard part, the computing, happens on your machine instead of ours. That means we have no server bill per photo, so we do not need to charge you for it. Hosting costs a little, and this page carries at most one unobtrusive ad to cover it.<span class="donate-only"> If it saved you time, you can also <a class="donate-link" href="#support" rel="noopener" target="_blank">buy us a coffee</a>.</span></p>
     </section>
 
     <section id="faq" class="info">
@@ -74,6 +82,7 @@
 
   <footer>
     <span>Model: BiRefNet lite (MIT) · Runs with Transformers.js · Open and free.</span>
+    <nav><a href="privacy.html">Privacy &amp; terms</a> · <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">Source on GitHub</a><span class="contact-only"> · <a class="contact-link" href="#">Contact</a></span></nav>
   </footer>
 
   <template id="card-tpl">
@@ -95,6 +104,10 @@
           <button class="bg" data-bg="#1f6feb" title="Blue"><span class="sw" style="background:#1f6feb"></span></button>
           <label class="bg custom" title="Custom colour"><input type="color" value="#ff6b6b"><span class="sw rainbow"></span></label>
         </div>
+        <div class="after" hidden>
+          <span class="thanks donate-only">Free, no strings. <a class="donate-link" href="#support" rel="noopener" target="_blank">Keep it free ♥</a></span>
+          <span class="affiliates"></span>
+        </div>
         <div class="actions">
           <span class="meta"></span>
           <a class="download btn" download>Download PNG</a>
@@ -104,6 +117,7 @@
     </article>
   </template>
 
+  <script src="config.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

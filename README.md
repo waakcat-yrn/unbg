@@ -52,16 +52,23 @@ Recommended headers (optional, speeds up WASM multithreading):
 
 ## Where the money comes from (no paywall)
 
-Everything stays free and HD. Revenue hooks already in the page:
+Everything stays free and HD. All revenue hooks live in one file, `config.js`; nothing else needs editing:
 
-1. **One ad slot** — `#ad-slot` in `index.html`. Paste your ad network's tag inside it and remove
-   the `hidden` attribute. Keep it to one; the "no annoying ads" promise is part of the pitch.
-2. **Donations** — the `#donate` link. Point it at a Ko-fi, Buy Me a Coffee, GitHub Sponsors or
-   Stripe payment link.
-3. **Affiliate upsells** (not built yet) — after a result, a "print this", "make a product photo",
-   or stock-background link with a referral code.
-4. **Adjacent free tools** (not built yet) — image compressor, resizer, converter. They share this
-   codebase, rank for their own search terms, and funnel traffic here.
+| Setting | What it does | Where to get it |
+|---|---|---|
+| `donateUrl` | Turns on the "Keep it free ♥" / "buy us a coffee" links in the header, the support section and under every result. | Ko-fi, Buy Me a Coffee, GitHub Sponsors, Liberapay, or a Stripe Payment Link. |
+| `adsense.client` + `adsense.slot` | Shows one responsive AdSense unit directly under the results. Nothing loads until both are set. | Google AdSense: apply with the live URL, then create one display ad unit. |
+| `affiliates` | A row of sponsored links under each finished result ("Print it on a mug", "Add a background in Canva"). | Printful, Printify, Canva, Shutterstock or any affiliate programme. |
+| `contactEmail` | Adds a Contact link to the footer and privacy page. | Any address you are happy to publish. |
+
+`privacy.html` already describes ads, affiliate links and donations, which ad networks require before approval.
+`robots.txt` and `sitemap.xml` point search engines at the two pages; submit the sitemap in Google Search Console.
+
+Not built yet, in order of likely payoff:
+
+1. **Adjacent free tools** (compressor, resizer, converter) sharing this codebase: each ranks for its own searches and funnels here.
+2. **A custom domain**: the GitHub subdomain is fine to start, but a real domain ranks and converts better.
+3. **"Use this as a product photo" flows** aimed at Etsy, eBay and Amazon sellers, who convert best on affiliate links.
 
 ## Not done yet
 

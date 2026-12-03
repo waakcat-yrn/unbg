@@ -136,6 +136,7 @@ async function removeBackground(file, card) {
   card._cut = cut;
   card._ms = performance.now() - t0;
   await renderCard(card);
+  fillAfterRow(card);
   card.classList.add('done');
 }
 
@@ -159,6 +160,70 @@ async function renderCard(card) {
   dl.download = card._name.replace(/\.[^.]+$/, '') + '-nobg.png';
   dl.removeAttribute('aria-disabled');
   $('.meta', card).textContent = `${cut.width}×${cut.height} · ${(blob.size / 1048576).toFixed(1)} MB · ${(card._ms / 1000).toFixed(1)}s on ${backendUsed.device}`;
+}
+
+// ---------- revenue hooks (all optional, driven by config.js) ----------
+const CFG = Object.assign({ donateUrl: '', adsense: {}, affiliates: [], contactEmail: '' }, window.UNBG_CONFIG || {});
+const isUrl = (u) => /^https?:\/\//.test(u || '');
+
+// Donation links inside `root`: point at the URL if set, otherwise hide the "buy us a coffee" bits
+// (the nav link still scrolls to #support).
+// Until a real URL is configured, the spots show a "[future donation link]" placeholder (prototype mode).
+const DONATE_PLACEHOLDER = '[future donation link]';
+function applyDonate(root) {
+  const hasDonate = isUrl(CFG.donateUrl);
+  for (const a of root.querySelectorAll('.donate-link')) {
+    if (hasDonate) { a.href = CFG.donateUrl; a.target = '_blank'; a.rel = 'noopener'; }
+    else if (!a.closest('nav')) { a.textContent = DONATE_PLACEHOLDER; a.href = '#support'; a.removeAttribute('target'); a.classList.add('placeholder'); }
+    else a.removeAttribute('target');
+  }
+  return hasDonate;
+}
+
+function applyConfig() {
+  applyDonate(document);
+
+  // Contact link in the footer.
+  const hasContact = /@/.test(CFG.contactEmail || '');
+  for (const el of document.querySelectorAll('.contact-only')) el.hidden = !hasContact;
+  for (const a of document.querySelectorAll('.contact-link')) if (hasContact) a.href = 'mailto:' + CFG.contactEmail;
+
+  // One AdSense unit under the results. Loaded only when both ids are present.
+  const { client, slot } = CFG.adsense || {};
+  const ad = $('#ad-slot');
+  if (ad && client && slot) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;
+    document.head.appendChild(script);
+    const ins = document.createElement('ins');
+    ins.className = 'adsbygoogle';
+    ins.style.display = 'block';
+    ins.dataset.adClient = client;
+    ins.dataset.adSlot = slot;
+    ins.dataset.adFormat = 'auto';
+    ins.dataset.fullWidthResponsive = 'true';
+    ad.appendChild(ins);
+    ad.hidden = false;
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  }
+}
+applyConfig();
+
+// Under a finished result: a thank-you with the donation link, plus any affiliate links.
+function fillAfterRow(card) {
+  const row = $('.after', card);
+  const aff = $('.affiliates', card);
+  aff.textContent = '';
+  const links = (CFG.affiliates || []).filter(a => a && a.label && isUrl(a.url));
+  for (const a of links) {
+    const el = document.createElement('a');
+    el.href = a.url; el.textContent = a.label; el.target = '_blank'; el.rel = 'noopener sponsored';
+    aff.appendChild(el);
+  }
+  applyDonate(row);
+  row.hidden = false;
 }
 
 // ---------- UI ----------

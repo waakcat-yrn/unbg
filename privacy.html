@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy & Terms — UnBG</title>
+  <meta name="description" content="How UnBG handles your photos and data: it doesn't. Everything runs in your browser.">
+  <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/privacy.html">
+  <link rel="stylesheet" href="style.css">
+  <style>.doc{max-width:760px;margin:0 auto}.doc h2{font-size:20px;margin:32px 0 8px}.doc p,.doc li{color:var(--muted)}.doc ul{padding-left:20px}</style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+    <nav><a href="./">← Back to the tool</a></nav>
+  </header>
+  <main class="doc">
+    <h1>Privacy &amp; terms</h1>
+    <p>Last updated: 2 December 2026. Short version: your photos never leave your device, we have no accounts, and we store nothing about you.</p>
+
+    <h2>Your photos</h2>
+    <p>UnBG removes backgrounds using an AI model that your browser downloads once and then runs locally on your computer or phone. The photos you choose are read by the page in your browser's memory and are never uploaded to us or to anyone else. Closing the tab discards them. We cannot see them, and we have no server that could receive them.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>Nothing you enter.</strong> There is no account, no email field, no sign-up.</li>
+      <li><strong>Hosting logs.</strong> The site is served by GitHub Pages. Like any web host, GitHub may record standard request data (IP address, browser type, page requested) as described in the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. We do not have access to visitor-level data from it.</li>
+      <li><strong>Model download.</strong> The AI model file is fetched from the Hugging Face content network the first time you use the tool. That request is subject to <a href="https://huggingface.co/privacy" rel="noopener">Hugging Face's privacy policy</a>. Your photo is not part of it; only the model file is downloaded.</li>
+      <li><strong>Local storage.</strong> The page remembers, on your own device, which processing backend worked (for example "GPU" or "CPU") so it starts faster next time. This is not sent anywhere.</li>
+    </ul>
+
+    <h2>Advertising and cookies</h2>
+    <p>To cover hosting costs the page may show at most one advertisement. When an ad is shown it is served by Google AdSense, which may use cookies or similar identifiers to show relevant ads and measure them, as described in <a href="https://policies.google.com/technologies/ads" rel="noopener">Google's advertising policies</a>. You can opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>. If no ad is shown on the page, no advertising cookies are set by us.</p>
+
+    <h2>Affiliate links</h2>
+    <p>Some links shown after a result may be affiliate links. If you buy something through them we may earn a commission at no extra cost to you. They are marked as sponsored and never affect the free tool itself.</p>
+
+    <h2>Donations</h2>
+    <p>Donations are handled entirely by the third-party service linked from the page (for example Ko-fi or Buy Me a Coffee). We do not receive or store payment details.</p>
+
+    <h2>Terms of use</h2>
+    <ul>
+      <li>UnBG is provided free of charge, as is, without warranty of any kind. Results depend on the photo and on your device.</li>
+      <li>You keep all rights to your photos and to the results. You may use the results for any purpose, including commercial use.</li>
+      <li>Only process photos you have the right to use.</li>
+      <li>The site may change or go offline at any time.</li>
+    </ul>
+
+    <h2>Open source</h2>
+    <p>The site's code is public at <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">github.com/waakcat-yrn/unbg</a>. The AI model is BiRefNet lite, released under the MIT licence. You can verify the "nothing is uploaded" claim yourself by opening your browser's network tab.</p>
+
+    <h2>Contact</h2>
+    <p class="contact-only" hidden>Questions: <a class="contact-link" href="#">email us</a>.</p>
+    <p class="no-contact">Questions: open an issue on the <a href="https://github.com/waakcat-yrn/unbg/issues" rel="noopener">GitHub repository</a>.</p>
+  </main>
+  <footer><span><a href="./">UnBG</a> · Free, in-browser, for everyone.</span></footer>
+  <script src="config.js"></script>
+  <script>
+    const email = (window.UNBG_CONFIG || {}).contactEmail || '';
+    if (/@/.test(email)) {
+      document.querySelectorAll('.contact-only').forEach(e => e.hidden = false);
+      document.querySelectorAll('.contact-link').forEach(a => a.href = 'mailto:' + email);
+      document.querySelectorAll('.no-contact').forEach(e => e.hidden = true);
+    }
+  </script>
+</body>
+</html>

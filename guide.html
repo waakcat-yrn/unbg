@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide — how to get a clean cutout with UnBG</title>
+  <meta name="description" content="How to remove a photo background in your browser and get clean edges: choosing a good photo, picking a background, using the result for product listings, profile pictures and more.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='14' r='6' fill='white'/%3E%3Cpath d='M6 28c2-6 6-8 10-8s8 2 10 8' fill='white'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/guide.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a class="support donate-link donate-only" href="#" hidden>Keep it free ♥</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="doc">
+    <header class="page-head">
+      <h1>Getting a clean cutout</h1>
+      <p class="lead">UnBG does the work in one step, but the photo you start with decides how good the edges are. Here is what helps, what to do with the result, and what to try when something goes wrong.</p>
+    </header>
+
+    <article class="prose">
+      <h2>Quick start</h2>
+      <ol class="steps">
+        <li><strong>Open the <a href="./">home page</a></strong> and drop one or more photos on the box, click it to pick files, or paste an image from your clipboard.</li>
+        <li><strong>Wait for the first run.</strong> The model (about 100 MB) downloads once and is cached. After that each photo takes a second or two on a laptop, a few seconds on a phone.</li>
+        <li><strong>Check the result.</strong> Drag the <em>Compare</em> slider to see the original underneath, and pick a background: transparent, white, black, blue, or any colour you like.</li>
+        <li><strong>Download.</strong> You get a PNG at the exact size of your original photo. Transparent backgrounds are preserved.</li>
+      </ol>
+
+      <h2>Photos that come out best</h2>
+      <ul class="tips">
+        <li><strong>Clear subject</strong>One person, product or pet that is obviously the main thing in the frame.</li>
+        <li><strong>Contrast with the background</strong>A dark jacket against a white wall is easy. A grey cat on a grey sofa is hard for any tool.</li>
+        <li><strong>In focus</strong>Sharp edges on the subject give the model something to hold on to. Motion blur smears the boundary.</li>
+        <li><strong>Even lighting</strong>Hard shadows that touch the subject can be kept as part of it. Soft, frontal light avoids that.</li>
+        <li><strong>Some space around the edges</strong>If the subject touches the border, the model has to guess where it continues.</li>
+        <li><strong>Not too busy behind</strong>Plain or softly blurred backgrounds beat a crowded shelf or foliage.</li>
+      </ul>
+      <div class="callout"><p><strong>Hair, fur and glass.</strong> Fine strands and transparent objects are the hardest cases for every background remover. UnBG handles them reasonably, but expect to see a soft halo on wispy hair against a bright sky. A slightly darker or plainer background behind the subject makes a bigger difference than anything else.</p></div>
+
+      <h2>Choosing a background</h2>
+      <table>
+        <tr><th>Pick</th><th>When</th></tr>
+        <tr><td>Transparent</td><td>You will place the cutout on something else: a slide, a design, a collage, a sticker. Keeps the PNG flexible.</td></tr>
+        <tr><td>White</td><td>Marketplace product photos. Amazon, eBay and Etsy main images are expected to have a pure white background, and this gives you exactly that.</td></tr>
+        <tr><td>Black</td><td>Dramatic portraits, jewellery, metallic objects, anything glossy.</td></tr>
+        <tr><td>Brand colour</td><td>Use the colour picker to match a logo or a website so the image drops straight in.</td></tr>
+      </table>
+
+      <h2>What people use it for</h2>
+      <ul>
+        <li><strong>Product listings.</strong> Shoot on any surface, remove the background, choose white, and your listing photo meets marketplace requirements without a lightbox.</li>
+        <li><strong>Profile pictures.</strong> Cut yourself out of a cluttered room, put a flat colour behind, and you have a consistent avatar for every platform.</li>
+        <li><strong>Presentations and documents.</strong> A transparent PNG of a product or a person sits on any slide without a rectangle of the original background around it.</li>
+        <li><strong>Stickers, collages and memes.</strong> Transparent cutouts are the raw material. Several photos at once makes a batch quick.</li>
+        <li><strong>Printing.</strong> Full resolution means the file is big enough for mugs, shirts and posters, not just a thumbnail.</li>
+      </ul>
+
+      <h2>Formats and sizes</h2>
+      <p>JPG, PNG and WEBP work in every browser. HEIC photos from an iPhone open directly in Safari; Chrome and Firefox cannot read HEIC yet, so export those as JPG first (on the iPhone, Settings → Camera → Formats → "Most Compatible" makes the camera save JPG). There is no size limit on our side. Very large photos, say above 30 megapixels, may run out of memory on older phones; a laptop handles them without trouble.</p>
+      <p>The output is always a PNG. PNG keeps transparency and is lossless, which is what you want for a cutout. If you need a smaller JPG with a white background, download the PNG and convert it in any image editor, or simply pick the white background here and let the uploader you are sending it to recompress it.</p>
+
+      <h2>When something goes wrong</h2>
+      <h3>The first run is very slow</h3>
+      <p>The 100 MB model is downloading and then being compiled for your graphics chip. This happens once; it is cached afterwards. On a slow connection the download is the bottleneck, so leave the tab open.</p>
+      <h3>The page says it ran out of memory</h3>
+      <p>Usually a very large photo on a phone or an older laptop. Try a smaller version of the photo, or close other tabs. UnBG automatically falls back from GPU to CPU if the GPU fails, so a second attempt often works.</p>
+      <h3>Nothing happens when I drop a file</h3>
+      <p>Check that the file is an image the browser can open (see formats above). Clicking the box and choosing the file through the dialog is a good second attempt.</p>
+      <h3>Part of the subject is missing, or some background stayed</h3>
+      <p>Drag the compare slider to see what the model decided. Shadows touching the subject, reflections, and objects the same colour as the background are the usual causes. Reshooting with more contrast fixes it faster than any tool. A touch-up brush is on our list of things to add.</p>
+      <h3>It is slower than the times mentioned here</h3>
+      <p>UnBG uses WebGPU when the browser offers it. Recent Chrome, Edge and Safari do; Firefox is adding it. Without WebGPU the model still runs on the CPU, just several times slower. Check the small text under a result: it tells you which backend was used.</p>
+    </article>
+
+    <aside class="cta">
+      <div><strong>Ready to try it?</strong><span>Drop a photo on the home page. Nothing is uploaded.</span></div>
+      <a class="btn" href="./">Remove a background</a>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="foot-inner">
+      <span>UnBG · Free, in-browser background removal for everyone.</span>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Privacy &amp; terms</a>
+        <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
+        <a class="contact-link contact-only" href="#" hidden>Contact</a>
+      </nav>
+    </div>
+    <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>

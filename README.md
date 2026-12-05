@@ -6,9 +6,12 @@ per-photo server cost.
 
 ## Files
 
-- `index.html` — the page (landing copy, drop zone, result cards, FAQ, support section).
-- `style.css` — styling, light and dark mode.
-- `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards.
+- `index.html` — the tool (drop zone, result cards, how it works, short FAQ).
+- `guide.html`, `about.html`, `faq.html`, `privacy.html` — content pages. They share the same header and footer markup; there is no build step, so a nav change is edited in each file.
+- `style.css` — styling, light and dark mode, content-page typography.
+- `site.js` — tiny shared script: marks the current nav item and reveals the donation / contact links when `config.js` has them.
+- `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
+- `config.js` — the only file to edit for revenue settings.
 
 ## Model
 
@@ -56,13 +59,13 @@ Everything stays free and HD. All revenue hooks live in one file, `config.js`; n
 
 | Setting | What it does | Where to get it |
 |---|---|---|
-| `donateUrl` | Turns on the "Keep it free ♥" / "buy us a coffee" links in the header, the support section and under every result. | Ko-fi, Buy Me a Coffee, GitHub Sponsors, Liberapay, or a Stripe Payment Link. |
+| `donateUrl` | Reveals the "Keep it free ♥" / "buy us a coffee" links in the header, the support section and under every result. While empty they are hidden. | Ko-fi, Buy Me a Coffee, GitHub Sponsors, Liberapay, or a Stripe Payment Link. |
 | `adsense.client` + `adsense.slot` | Shows one responsive AdSense unit directly under the results. Nothing loads until both are set. | Google AdSense: apply with the live URL, then create one display ad unit. |
 | `affiliates` | A row of sponsored links under each finished result ("Print it on a mug", "Add a background in Canva"). | Printful, Printify, Canva, Shutterstock or any affiliate programme. |
 | `contactEmail` | Adds a Contact link to the footer and privacy page. | Any address you are happy to publish. |
 
 `privacy.html` already describes ads, affiliate links and donations, which ad networks require before approval.
-`robots.txt` and `sitemap.xml` point search engines at the two pages; submit the sitemap in Google Search Console.
+`robots.txt` and `sitemap.xml` list all five pages; submit the sitemap in Google Search Console.
 
 Not built yet, in order of likely payoff:
 
@@ -75,4 +78,3 @@ Not built yet, in order of likely payoff:
 - HEIC in Chrome/Firefox (Safari handles it natively).
 - Batch download as ZIP.
 - Edge refinement / manual touch-up brush.
-- Privacy policy and terms pages (needed before adding an ad network).

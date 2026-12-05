@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About UnBG — why a background remover should be free</title>
+  <meta name="description" content="UnBG is a free, open-source background remover that runs in your browser. Here is why it exists, how it stays free, and what it is built on.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='14' r='6' fill='white'/%3E%3Cpath d='M6 28c2-6 6-8 10-8s8 2 10 8' fill='white'/%3E%3C/svg%3E">
+  <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/about.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a class="support donate-link donate-only" href="#" hidden>Keep it free ♥</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="doc">
+    <header class="page-head">
+      <h1>About UnBG</h1>
+      <p class="lead">A background remover that gives you the full-resolution result for free, because the work happens on your own device instead of on a server you have to pay for.</p>
+    </header>
+
+    <article class="prose">
+      <h2>Why this exists</h2>
+      <p>Removing a background used to mean twenty minutes with the pen tool. AI made it a one-click job, but most of the websites that offer it follow the same pattern: upload your photo, get a small preview for free, and pay to download the real thing. The "HD" version often sits behind a subscription, and your photo has already been sent to someone else's server by the time you find out.</p>
+      <p>That pricing exists because every photo those sites process costs them money on a GPU server. UnBG takes a different route. The AI model is downloaded once into your browser and runs on your own computer or phone. There is no per-photo cost for us, so there is no reason to hold back the full-size result or to make you sign up.</p>
+
+      <h2>What we promise</h2>
+      <ul>
+        <li><strong>Original resolution, always.</strong> The cutout is applied to your full-size photo. There is no "HD tier" because there is no non-HD tier.</li>
+        <li><strong>Nothing is uploaded.</strong> Your photos are read in the browser's memory and discarded when you close the tab. We have no server that could receive them.</li>
+        <li><strong>No account, no watermark, no limits.</strong> Drop as many photos as you like, as often as you like.</li>
+        <li><strong>Open source.</strong> The whole site is a few static files you can read on <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>. You do not have to trust the privacy claim; you can check it.</li>
+      </ul>
+
+      <h2>How it stays free</h2>
+      <p>Static hosting costs almost nothing, and the computing is yours. To cover the domain and hosting the page may show a single unobtrusive advertisement, and some links shown after a result may be affiliate links that earn a small commission if you buy something. Neither affects the tool: there is no paywall, no feature gate and no slow lane. If the site ever earned more than it costs, that would be a good problem to have, and it would still not change the deal.</p>
+
+      <h2>What it is built on</h2>
+      <p>UnBG stands on the shoulders of a few open projects:</p>
+      <ul>
+        <li><strong>BiRefNet</strong>, a segmentation model by Peng Zheng and colleagues (2024). We use the "lite" variant converted to run at 512×512 pixels, released under the MIT licence. It predicts which pixels belong to the subject; the mask is then upscaled and applied to your full-size photo.</li>
+        <li><strong>Transformers.js</strong> from Hugging Face and <strong>ONNX Runtime Web</strong>, which run the model inside the browser using WebGPU where available and the CPU otherwise.</li>
+        <li><strong>GitHub Pages</strong>, which serves the site.</li>
+      </ul>
+      <p>If you are curious about how a 100 MB model runs in a web page, the <a href="guide.html">guide</a> and the <a href="faq.html">FAQ</a> go into a little more detail.</p>
+
+      <h2>Limits, honestly</h2>
+      <p>Edges on hair, fur and thin objects are good but not perfect, and because the model looks at a 512-pixel version of the photo, very fine detail on huge images can come out slightly soft. The first visit downloads about 100 MB, which is slow on a weak connection. Old phones may run out of memory on very large photos. These are real trade-offs, and the <a href="guide.html">guide</a> explains how to get the best results within them.</p>
+
+      <h2>Get in touch</h2>
+      <p class="no-contact">Found a bug, or a photo that comes out badly? Open an issue on the <a href="https://github.com/waakcat-yrn/unbg/issues" rel="noopener">GitHub repository</a>.</p>
+      <p class="contact-only" hidden>Found a bug, or a photo that comes out badly? <a class="contact-link" href="#">Email us</a> or open an issue on the <a href="https://github.com/waakcat-yrn/unbg/issues" rel="noopener">GitHub repository</a>.</p>
+    </article>
+
+    <aside class="cta">
+      <div><strong>Try it on a photo</strong><span>Nothing to install, nothing to sign up for.</span></div>
+      <a class="btn" href="./">Remove a background</a>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="foot-inner">
+      <span>UnBG · Free, in-browser background removal for everyone.</span>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Privacy &amp; terms</a>
+        <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
+        <a class="contact-link contact-only" href="#" hidden>Contact</a>
+      </nav>
+    </div>
+    <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>

@@ -7,16 +7,26 @@
   <meta name="description" content="How UnBG handles your photos and data: it doesn't. Everything runs in your browser.">
   <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/privacy.html">
   <link rel="stylesheet" href="style.css">
-  <style>.doc{max-width:760px;margin:0 auto}.doc h2{font-size:20px;margin:32px 0 8px}.doc p,.doc li{color:var(--muted)}.doc ul{padding-left:20px}</style>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
-    <nav><a href="./">← Back to the tool</a></nav>
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a class="support donate-link donate-only" href="#" hidden>Keep it free ♥</a>
+      </nav>
+    </div>
   </header>
+
   <main class="doc">
-    <h1>Privacy &amp; terms</h1>
-    <p>Last updated: 2 December 2026. Short version: your photos never leave your device, we have no accounts, and we store nothing about you.</p>
+    <header class="page-head">
+      <h1>Privacy &amp; terms</h1>
+      <p class="lead">Last updated 3 December 2026. Short version: your photos never leave your device, we have no accounts, and we store nothing about you.</p>
+    </header>
+    <article class="prose">
 
     <h2>Your photos</h2>
     <p>UnBG removes backgrounds using an AI model that your browser downloads once and then runs locally on your computer or phone. The photos you choose are read by the page in your browser's memory and are never uploaded to us or to anyone else. Closing the tab discards them. We cannot see them, and we have no server that could receive them.</p>
@@ -52,16 +62,24 @@
     <h2>Contact</h2>
     <p class="contact-only" hidden>Questions: <a class="contact-link" href="#">email us</a>.</p>
     <p class="no-contact">Questions: open an issue on the <a href="https://github.com/waakcat-yrn/unbg/issues" rel="noopener">GitHub repository</a>.</p>
+    </article>
   </main>
-  <footer><span><a href="./">UnBG</a> · Free, in-browser, for everyone.</span></footer>
+  <footer>
+    <div class="foot-inner">
+      <span>UnBG · Free, in-browser background removal for everyone.</span>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Privacy &amp; terms</a>
+        <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
+        <a class="contact-link contact-only" href="#" hidden>Contact</a>
+      </nav>
+    </div>
+    <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js</span>
+  </footer>
+
   <script src="config.js"></script>
-  <script>
-    const email = (window.UNBG_CONFIG || {}).contactEmail || '';
-    if (/@/.test(email)) {
-      document.querySelectorAll('.contact-only').forEach(e => e.hidden = false);
-      document.querySelectorAll('.contact-link').forEach(a => a.href = 'mailto:' + email);
-      document.querySelectorAll('.no-contact').forEach(e => e.hidden = true);
-    }
-  </script>
+  <script src="site.js"></script>
 </body>
 </html>

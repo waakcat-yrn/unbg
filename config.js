@@ -3,7 +3,7 @@
 window.UNBG_CONFIG = {
   // Where "Keep it free" / "buy us a coffee" links go. Ko-fi, Buy Me a Coffee, GitHub Sponsors,
   // Liberapay or a Stripe Payment Link all work. Example: 'https://ko-fi.com/yourname'
-  // While empty, the page shows "[future donation link]" in its place.
+  // While empty, every donation link on the site stays hidden.
   donateUrl: '',
 
   // Google AdSense. Fill both once your site is approved. One slot only, below the results.

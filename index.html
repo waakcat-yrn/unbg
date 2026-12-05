@@ -19,15 +19,15 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="./">
-      <span class="logo" aria-hidden="true"></span>
-      <span>UnBG</span>
-    </a>
-    <nav>
-      <a href="#how">How it works</a>
-      <a href="#faq">FAQ</a>
-      <a class="support donate-link" href="#support">Keep it free ♥</a>
-    </nav>
+    <div class="top-inner">
+      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a class="support donate-link donate-only" href="#" hidden>Keep it free ♥</a>
+      </nav>
+    </div>
   </header>
 
   <main>
@@ -45,6 +45,13 @@
         </div>
       </div>
 
+      <ul class="pills" aria-label="Highlights">
+        <li>Photos stay on your device</li>
+        <li>Original resolution, always</li>
+        <li>No account, no watermark</li>
+        <li>Open source</li>
+      </ul>
+
       <div id="status" class="status" hidden>
         <div class="bar"><div id="bar-fill"></div></div>
         <div id="status-text">Preparing…</div>
@@ -59,30 +66,41 @@
     <section id="how" class="info">
       <h2>How it works</h2>
       <div class="grid">
-        <div><strong>1. Your browser downloads the model once.</strong> About 100&nbsp;MB, cached afterwards. The first run takes a moment; every run after that is fast.</div>
-        <div><strong>2. The AI runs on your own hardware.</strong> It uses your GPU when available. Nothing is sent to a server, so there is nothing to leak, log, or sell.</div>
-        <div><strong>3. You get the original resolution back.</strong> The cutout is applied to your full-size photo. No downscaling, no paid "HD" tier.</div>
+        <div><span class="num">1</span><strong>Your browser downloads the model once.</strong> About 100&nbsp;MB, cached afterwards. The first run takes a moment; every run after that is fast.</div>
+        <div><span class="num">2</span><strong>The AI runs on your own hardware.</strong> It uses your GPU when available. Nothing is sent to a server, so there is nothing to leak, log, or sell.</div>
+        <div><span class="num">3</span><strong>You get the original resolution back.</strong> The cutout is applied to your full-size photo. No downscaling, no paid "HD" tier.</div>
       </div>
+      <p class="more"><a href="guide.html">Read the guide for the best results →</a></p>
     </section>
 
     <section id="support" class="info support-box">
       <h2>Why is this free?</h2>
-      <p>Because the hard part, the computing, happens on your machine instead of ours. That means we have no server bill per photo, so we do not need to charge you for it. Hosting costs a little, and this page carries at most one unobtrusive ad to cover it.<span class="donate-only"> If it saved you time, you can also <a class="donate-link" href="#support" rel="noopener" target="_blank">buy us a coffee</a>.</span></p>
+      <p>Because the hard part, the computing, happens on your machine instead of ours. There is no server bill per photo, so there is nothing to charge you for. Hosting costs a little, and this page carries at most one unobtrusive ad to cover it.<span class="donate-only" hidden> If it saved you time, you can also <a class="donate-link" href="#">buy us a coffee</a>.</span> <a href="about.html">More about the project →</a></p>
     </section>
 
     <section id="faq" class="info">
-      <h2>FAQ</h2>
+      <h2>Common questions</h2>
       <details><summary>Is it really free, with no catch?</summary><p>Yes. No account, no credits, no watermark, no resolution cap. Download as many as you like.</p></details>
       <details><summary>Where do my photos go?</summary><p>Nowhere. Open your browser's network tab if you like: after the model is downloaded, no requests leave the page.</p></details>
       <details><summary>Why is the first run slow?</summary><p>Your browser is downloading the model and compiling it for your GPU. It is cached after that, so reloads are quick.</p></details>
       <details><summary>Does it work on my phone?</summary><p>Yes on recent phones. Very old devices may run out of memory on huge images; try a smaller photo if it fails.</p></details>
-      <details><summary>What about HEIC photos from iPhone?</summary><p>Safari opens them directly. In Chrome and Firefox, HEIC is not supported yet; export as JPG first.</p></details>
+      <p class="more"><a href="faq.html">All questions →</a></p>
     </section>
   </main>
 
   <footer>
-    <span>Model: BiRefNet lite (MIT) · Runs with Transformers.js · Open and free.</span>
-    <nav><a href="privacy.html">Privacy &amp; terms</a> · <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">Source on GitHub</a><span class="contact-only"> · <a class="contact-link" href="#">Contact</a></span></nav>
+    <div class="foot-inner">
+      <span>UnBG · Free, in-browser background removal for everyone.</span>
+      <nav>
+        <a href="guide.html">Guide</a>
+        <a href="about.html">About</a>
+        <a href="faq.html">FAQ</a>
+        <a href="privacy.html">Privacy &amp; terms</a>
+        <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
+        <a class="contact-link contact-only" href="#" hidden>Contact</a>
+      </nav>
+    </div>
+    <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js · *HEIC opens in Safari; other browsers need JPG or PNG.</span>
   </footer>
 
   <template id="card-tpl">
@@ -105,7 +123,7 @@
           <label class="bg custom" title="Custom colour"><input type="color" value="#ff6b6b"><span class="sw rainbow"></span></label>
         </div>
         <div class="after" hidden>
-          <span class="thanks donate-only">Free, no strings. <a class="donate-link" href="#support" rel="noopener" target="_blank">Keep it free ♥</a></span>
+          <span class="thanks donate-only" hidden>Free, no strings. <a class="donate-link" href="#">Keep it free ♥</a></span>
           <span class="affiliates"></span>
         </div>
         <div class="actions">
@@ -118,6 +136,7 @@
   </template>
 
   <script src="config.js"></script>
+  <script src="site.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

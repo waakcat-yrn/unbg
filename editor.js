@@ -201,7 +201,7 @@ export function openEditor(card, onApply) {
       undo.push({ x: box.x0, y: box.y0, data: bctx.getImageData(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0) });
       if (undo.length > 25) undo.shift();
       undoBtn.disabled = false;
-      setHint(`${magicMode === 'add' ? 'Added' : 'Removed'} an object (confidence ${Math.round(score * 100)}%). Scribble the next one, or undo.`);
+      setHint(`${magicMode === 'add' ? 'Added' : 'Removed'} an object (confidence ${Math.min(100, Math.round(score * 100))}%). Scribble the next one, or undo.`);
     } catch (e) {
       console.error(e); setHint(`Magic select could not run here: ${e.message || e}`);
     } finally { magicBusy = false; root.classList.remove('ed-busy'); }

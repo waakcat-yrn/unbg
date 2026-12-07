@@ -10,8 +10,20 @@ per-photo server cost.
 - `guide.html`, `about.html`, `faq.html`, `privacy.html` — content pages. They share the same header and footer markup; there is no build step, so a nav change is edited in each file.
 - `style.css` — styling, light and dark mode, content-page typography.
 - `site.js` — tiny shared script: marks the current nav item and reveals the donation / contact links when `config.js` has them.
+- `bg.js` — the pixel aquarium behind every page (see below) and the pixel sprites the home-page demo strip reuses.
 - `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
 - `config.js` — the only file to edit for revenue settings.
+
+## Look and feel
+
+Black background with a slow aurora glow (pure CSS) and a pixel-art aquarium drawn on a low-resolution
+canvas (`bg.js`, one aquarium pixel = 3 CSS pixels, scaled with `image-rendering: pixelated`).
+Fish, jellyfish and a sea turtle swim behind the content. Interactions: animals swim away from the
+pointer (and from a file being dragged over the page), a click or tap on empty space drops food that the
+nearest fish race to, clicking a fish startles it, and a finished cutout sends up bubbles. The
+"Fish: on/off" button in the footer turns it off (remembered in `localStorage`); `prefers-reduced-motion`
+shows a single still frame; the loop pauses in background tabs. The sprites are small text grids at the
+top of `bg.js`, so adding an animal is a matter of drawing one.
 
 ## Model
 

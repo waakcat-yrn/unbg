@@ -7,7 +7,7 @@
   <meta name="description" content="Remove the background from any photo in full HD, for free. Runs entirely in your browser: your photos never leave your device. No account, no watermark, no limits.">
   <meta property="og:title" content="UnBG — Free HD Background Remover">
   <meta property="og:description" content="Full-resolution background removal, free forever. Your photos stay on your device.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6feb'/%3E%3Ccircle cx='16' cy='14' r='6' fill='white'/%3E%3Cpath d='M6 28c2-6 6-8 10-8s8 2 10 8' fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23000%22/%3E%3Cg transform=%22translate%282 7%29 scale%282.55%29%22%3E%3Cpath fill=%22%235b8cff%22 d=%22M5 0h4v1H5zM4 1h6v1H4zM3 2h8v1H3zM3 3h8v1H3zM4 4h6v1H4zM5 5h4v1H5z%22/%3E%3Cpath fill=%22%2322d3ee%22 d=%22M0 1h1v1H0zM0 2h2v1H0zM0 3h3v1H0zM0 4h2v1H0zM0 5h1v1H0z%22/%3E%3Cpath fill=%22%23fff%22 d=%22M8 2h1v1H8z%22/%3E%3Cpath fill=%22%2306080f%22 d=%22M9 2h1v1H9z%22/%3E%3C/g%3E%3C/svg%3E">
   <link rel="canonical" href="https://waakcat-yrn.github.io/unbg/">
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
@@ -18,9 +18,11 @@
   </script>
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"></div>
+  <canvas id="aquarium" aria-hidden="true"></canvas>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <a class="brand" href="./"><svg viewBox="0 0 11 7" aria-hidden="true" shape-rendering="crispEdges"><rect width="11" height="7" fill="none"/><path fill="#5b8cff" d="M5 0h4v1H5zM4 1h6v1H4zM3 2h8v1H3zM3 3h8v1H3zM4 4h6v1H4zM5 5h4v1H5z"/><path fill="#22d3ee" d="M0 1h1v1H0zM0 2h2v1H0zM0 3h3v1H0zM0 4h2v1H0zM0 5h1v1H0z"/><path fill="#fff" d="M8 2h1v1H8z"/><path fill="#06080f" d="M9 2h1v1H9z"/><path fill="#ddd6fe" d="M4 3h5v1H4z" opacity=".35"/></svg><span>UnBG</span></a>
       <nav>
         <a href="guide.html">Guide</a>
         <a href="about.html">About</a>
@@ -32,8 +34,8 @@
 
   <main>
     <section class="hero">
-      <h1>Remove backgrounds in full HD.<br><em>Free. No signup. No watermark.</em></h1>
-      <p class="sub">Everything runs on your device. Your photos are never uploaded anywhere.</p>
+      <h1>Remove the background.<br><em>Keep every pixel.</em></h1>
+      <p class="sub">Full-size cutouts, made on your own device. Nothing is uploaded, and there is nothing to sign up for.</p>
 
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose or drop images">
         <input id="file" type="file" accept="image/*" multiple hidden>
@@ -51,6 +53,16 @@
         <li>No account, no watermark</li>
         <li>Open source</li>
       </ul>
+
+      <figure class="demo" aria-label="Example: a photo before and after background removal">
+        <div class="demo-view">
+          <canvas id="demo-before" width="160" height="100"></canvas>
+          <div class="demo-after"><div class="checker"></div><canvas id="demo-after" width="160" height="100"></canvas></div>
+          <div class="demo-line" aria-hidden="true"></div>
+          <span class="demo-tag l">Before</span><span class="demo-tag r">After</span>
+        </div>
+        <figcaption>What happens to your photo, on a loop. Yours takes about a second.</figcaption>
+      </figure>
 
       <div id="status" class="status" hidden>
         <div class="bar"><div id="bar-fill"></div></div>
@@ -98,6 +110,7 @@
         <a href="privacy.html">Privacy &amp; terms</a>
         <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
         <a class="contact-link contact-only" href="#" hidden>Contact</a>
+        <button class="fish-toggle" type="button" aria-pressed="true" title="Turn the swimming pixel animals on or off">Fish: on</button>
       </nav>
     </div>
     <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js · *HEIC opens in Safari; other browsers need JPG or PNG.</span>
@@ -137,6 +150,29 @@
 
   <script src="config.js"></script>
   <script src="site.js"></script>
+  <script src="bg.js"></script>
+  <script>
+    // Demo strip: a pixel scene drawn with the aquarium's sprites, shown "before" and "after".
+    (function () {
+      const P = window.UNBG_PIXELS, b = document.getElementById('demo-before'), a = document.getElementById('demo-after');
+      if (!P || !b || !a) return;
+      const gb = b.getContext('2d'), ga = a.getContext('2d');
+      gb.imageSmoothingEnabled = ga.imageSmoothingEnabled = false;
+      const W = b.width, H = b.height;
+      const sky = gb.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0e4f8a'); sky.addColorStop(1, '#041426');
+      gb.fillStyle = sky; gb.fillRect(0, 0, W, H);
+      gb.fillStyle = 'rgba(255,255,255,.07)';
+      for (let i = 0; i < 5; i++) { gb.beginPath(); gb.moveTo(20 + i * 30, 0); gb.lineTo(34 + i * 30, 0); gb.lineTo(10 + i * 30, H); gb.lineTo(-4 + i * 30, H); gb.fill(); }
+      gb.fillStyle = '#8a7449'; gb.fillRect(0, H - 14, W, 14); gb.fillStyle = '#a58b57'; gb.fillRect(0, H - 14, W, 2);
+      gb.fillStyle = '#1f8a4c';
+      [[12, 30], [22, 22], [130, 26], [142, 36], [150, 18]].forEach(([x, h], i) => { for (let y = 0; y < h; y += 2) gb.fillRect(x + Math.round(Math.sin(y / 4 + i) * 1.5), H - 14 - y, 3, 2); });
+      const small = P.bake(P.FISH[0], P.FISH_PALETTES[1], false), small2 = P.bake(P.FISH[1], P.FISH_PALETTES[2], true);
+      gb.globalAlpha = .7; gb.drawImage(small, 18, 20, 11, 7); gb.drawImage(small2, 120, 50, 11, 7); gb.globalAlpha = 1;
+      const t = P.bake(P.TURTLE[0], {}, false), tw = t.width * 5, th = t.height * 5, tx = Math.round((W - tw) / 2), ty = Math.round((H - th) / 2) + 4;
+      gb.drawImage(t, tx, ty, tw, th);
+      ga.drawImage(t, tx, ty, tw, th);
+    })();
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

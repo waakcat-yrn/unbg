@@ -138,6 +138,7 @@ async function removeBackground(file, card) {
   await renderCard(card);
   fillAfterRow(card);
   card.classList.add('done');
+  document.dispatchEvent(new CustomEvent('unbg:done'));
 }
 
 async function renderCard(card) {

@@ -9,9 +9,11 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"></div>
+  <canvas id="aquarium" aria-hidden="true"></canvas>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="./"><span class="logo" aria-hidden="true"></span><span>UnBG</span></a>
+      <a class="brand" href="./"><svg viewBox="0 0 11 7" aria-hidden="true" shape-rendering="crispEdges"><rect width="11" height="7" fill="none"/><path fill="#5b8cff" d="M5 0h4v1H5zM4 1h6v1H4zM3 2h8v1H3zM3 3h8v1H3zM4 4h6v1H4zM5 5h4v1H5z"/><path fill="#22d3ee" d="M0 1h1v1H0zM0 2h2v1H0zM0 3h3v1H0zM0 4h2v1H0zM0 5h1v1H0z"/><path fill="#fff" d="M8 2h1v1H8z"/><path fill="#06080f" d="M9 2h1v1H9z"/><path fill="#ddd6fe" d="M4 3h5v1H4z" opacity=".35"/></svg><span>UnBG</span></a>
       <nav>
         <a href="guide.html">Guide</a>
         <a href="about.html">About</a>
@@ -74,6 +76,7 @@
         <a href="privacy.html">Privacy &amp; terms</a>
         <a href="https://github.com/waakcat-yrn/unbg" rel="noopener">GitHub</a>
         <a class="contact-link contact-only" href="#" hidden>Contact</a>
+        <button class="fish-toggle" type="button" aria-pressed="true" title="Turn the swimming pixel animals on or off">Fish: on</button>
       </nav>
     </div>
     <span class="foot-note">Model: BiRefNet lite (MIT) · Runs with Transformers.js</span>
@@ -81,5 +84,6 @@
 
   <script src="config.js"></script>
   <script src="site.js"></script>
+  <script src="bg.js"></script>
 </body>
 </html>

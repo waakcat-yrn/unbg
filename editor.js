@@ -160,7 +160,8 @@ export function openEditor(card, onApply) {
     cursor.style.width = cursor.style.height = (size * r.width / W) + 'px';
     if (moving) { view.scrollLeft = moving.sx - (ev.clientX - moving.x); view.scrollTop = moving.sy - (ev.clientY - moving.y); return; }
     if (!painting) return;
-    const events = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+    const coalesced = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
+    const events = coalesced.length ? coalesced : [ev];
     for (const e of events) strokeTo(toImage(e));
   });
   const end = () => {

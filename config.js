@@ -19,5 +19,5 @@ window.UNBG_CONFIG = {
   ],
 
   // Shown in the privacy policy and footer. Use a contact you are happy to publish.
-  contactEmail: '',
+  contactEmail: 'unbg.contact@gmail.com',
 };

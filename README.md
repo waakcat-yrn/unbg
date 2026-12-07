@@ -10,6 +10,7 @@ per-photo server cost.
 - `guide.html`, `about.html`, `faq.html`, `privacy.html` — content pages. They share the same header and footer markup; there is no build step, so a nav change is edited in each file.
 - `style.css` — styling, light and dark mode, content-page typography.
 - `site.js` — tiny shared script: marks the current nav item and reveals the donation / contact links when `config.js` has them.
+- `fonts/` — Plus Jakarta Sans (headings) and Hanken Grotesk (body), latin subsets, self-hosted so no font request goes to a third party. Both are under the SIL Open Font License.
 - `bg.js` — the pixel aquarium behind every page (see below) and the pixel sprites the home-page demo strip reuses.
 - `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
 - `config.js` — the only file to edit for revenue settings.

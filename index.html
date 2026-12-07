@@ -28,23 +28,35 @@
         <a href="about.html">About</a>
         <a href="faq.html">FAQ</a>
         <a class="support donate-link donate-only" href="#" hidden>Keep it free ♥</a>
+        <a class="nav-cta" href="mailto:unbg.contact@gmail.com">Contact</a>
       </nav>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <h1>Remove the background.<br><em>Keep every pixel.</em></h1>
+      <div class="title-wrap"><h1 class="cut">Remove the background.<br><em>Keep every pixel.</em></h1></div>
       <p class="sub">Full-size cutouts, made on your own device. Nothing is uploaded, and there is nothing to sign up for.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn white" id="choose">Choose a photo</button>
+        <a class="btn outline" href="#how">See how it works →</a>
+      </div>
 
       <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose or drop images">
+        <canvas id="tank" aria-hidden="true"></canvas>
+        <span class="waterline" aria-hidden="true"></span>
         <input id="file" type="file" accept="image/*" multiple hidden>
         <div class="drop-inner">
           <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 4v12"/><path d="m7 9 5-5 5 5"/></svg>
-          <strong>Drop photos here</strong>
-          <span>or click to choose · paste from clipboard works too</span>
+          <strong>Drop photos in the tank</strong>
+          <span>or click to choose · paste works too · the fish don't mind</span>
           <span class="formats">JPG, PNG, WEBP, HEIC* · any size · several at once</span>
         </div>
+      </div>
+
+      <div id="status" class="status" hidden>
+        <div class="bar"><div id="bar-fill"></div><span id="bar-fish" aria-hidden="true"><svg viewBox="0 0 11 7" shape-rendering="crispEdges"><path fill="#ffd166" d="M5 0h4v1H5zM4 1h6v1H4zM3 2h8v1H3zM3 3h8v1H3zM4 4h6v1H4zM5 5h4v1H5z"/><path fill="#f4a261" d="M0 1h1v1H0zM0 2h2v1H0zM0 3h3v1H0zM0 4h2v1H0zM0 5h1v1H0z"/><path fill="#fff" d="M8 2h1v1H8z"/><path fill="#06080f" d="M9 2h1v1H9z"/></svg></span></div>
+        <div id="status-text">Preparing…</div>
       </div>
 
       <ul class="pills" aria-label="Highlights">
@@ -57,17 +69,12 @@
       <figure class="demo" aria-label="Example: a photo before and after background removal">
         <div class="demo-view">
           <canvas id="demo-before" width="160" height="100"></canvas>
-          <div class="demo-after"><div class="checker"></div><canvas id="demo-after" width="160" height="100"></canvas></div>
+          <div class="demo-after"><div class="demo-dark"></div><canvas id="demo-after" width="160" height="100"></canvas></div>
           <div class="demo-line" aria-hidden="true"></div>
-          <span class="demo-tag l">Before</span><span class="demo-tag r">After</span>
+          <span class="demo-tag l">before</span><span class="demo-tag r">after</span>
         </div>
-        <figcaption>What happens to your photo, on a loop. Yours takes about a second.</figcaption>
+        <figcaption>What happens to a photo. Yours takes about a second.</figcaption>
       </figure>
-
-      <div id="status" class="status" hidden>
-        <div class="bar"><div id="bar-fill"></div></div>
-        <div id="status-text">Preparing…</div>
-      </div>
     </section>
 
     <section id="results" class="results" aria-live="polite"></section>
@@ -76,7 +83,8 @@
     <aside id="ad-slot" class="ad-slot" hidden aria-label="Advertisement"></aside>
 
     <section id="how" class="info">
-      <h2>How it works</h2>
+      <span class="eyebrow">How it works</span>
+      <h2>Three steps, none of them on a server.</h2>
       <div class="grid">
         <div><span class="num">1</span><strong>Your browser downloads the model once.</strong> About 100&nbsp;MB, cached afterwards. The first run takes a moment; every run after that is fast.</div>
         <div><span class="num">2</span><strong>The AI runs on your own hardware.</strong> It uses your GPU when available. Nothing is sent to a server, so there is nothing to leak, log, or sell.</div>
@@ -86,11 +94,13 @@
     </section>
 
     <section id="support" class="info support-box">
-      <h2>Why is this free?</h2>
+      <span class="eyebrow">Why it's free</span>
+      <h2>No server bill, so no paywall.</h2>
       <p>Because the hard part, the computing, happens on your machine instead of ours. There is no server bill per photo, so there is nothing to charge you for. Hosting costs a little, and this page carries at most one unobtrusive ad to cover it.<span class="donate-only" hidden> If it saved you time, you can also <a class="donate-link" href="#">buy us a coffee</a>.</span> <a href="about.html">More about the project →</a></p>
     </section>
 
     <section id="faq" class="info">
+      <span class="eyebrow">FAQ</span>
       <h2>Common questions</h2>
       <details><summary>Is it really free, with no catch?</summary><p>Yes. No account, no credits, no watermark, no resolution cap. Download as many as you like.</p></details>
       <details><summary>Where do my photos go?</summary><p>Nowhere. Open your browser's network tab if you like: after the model is downloaded, no requests leave the page.</p></details>

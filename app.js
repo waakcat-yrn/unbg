@@ -34,7 +34,7 @@ function setStatus(text, pct = null, error = false) {
   status.hidden = false;
   status.classList.toggle('error', error);
   statusText.textContent = text;
-  if (pct !== null) barFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  if (pct !== null) { const p = `${Math.max(0, Math.min(100, pct))}%`; barFill.style.width = p; const fish = $('#bar-fish'); if (fish) fish.style.left = p; }
 }
 
 async function hasWebGPU() {
@@ -258,6 +258,7 @@ function handleFiles(files) {
 }
 
 drop.addEventListener('click', () => fileInput.click());
+$('#choose')?.addEventListener('click', () => fileInput.click());
 drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
 fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
 
@@ -266,6 +267,7 @@ for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, () => drop.cla
 // One page-level handler takes every drop (on the zone or anywhere else) so a file is never processed twice.
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', () => document.dispatchEvent(new CustomEvent('unbg:dropped')));
 
 document.addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);

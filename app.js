@@ -178,7 +178,7 @@ async function removeBackground(file, card) {
   const matte = matteCanvas(alpha, W, H);
   card._alpha = alpha;
   // A single-subject model on a photo full of things keeps the one it finds most striking: offer the slower pass.
-  $('.more', card).hidden = coverage(alpha) >= 0.3;
+  $('.more', card).hidden = coverage(alpha) >= 0.15;
 
   card._orig = orig;
   card._mask = matte;

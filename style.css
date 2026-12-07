@@ -206,6 +206,33 @@ details p{margin:8px 0 0;color:var(--muted)}
 .cta strong{font-size:17px}
 .cta span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 
+/* ---------- touch-up editor ---------- */
+body.editing{overflow:hidden}
+.editor{position:fixed;inset:0;z-index:100;background:#05060b;display:flex;flex-direction:column}
+.ed-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px clamp(12px,3vw,24px);border-bottom:1px solid var(--line);background:rgba(12,14,22,.8);font-size:13px;color:var(--muted)}
+.ed-group{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ed-group input[type=range]{width:90px;accent-color:var(--accent)}
+.ed-end{display:flex;gap:8px;margin-left:auto}
+.ed-check input{accent-color:var(--accent)}
+.ed-tools{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.ed-tools button{font:inherit;font-family:var(--display);font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:6px 13px;cursor:pointer}
+.ed-tools button.active{background:#fff;color:#06080f}
+.ed-spacer{flex:1}
+.ed-top .btn{padding:8px 14px;font-size:13px}
+.ed-view{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+.ed-stage{position:relative;box-shadow:0 30px 80px -30px rgba(0,0,0,.9);touch-action:none}
+.ed-stage .checker{border-radius:0}
+.ed-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ed-ghostc{opacity:.28;transition:opacity .15s}
+.ed-canvas{cursor:none}
+.editor[data-tool="move"] .ed-canvas{cursor:grab}
+.ed-cursor{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
+.editor[data-tool="erase"] .ed-cursor{border-color:#ff6b6b}
+.editor[data-tool="restore"] .ed-cursor{border-color:#4ade80}
+.ed-hint{padding:10px clamp(12px,3vw,24px);font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:rgba(12,14,22,.8)}
+.ed-hint b{color:var(--ink);font-weight:600}
+@media (max-width:640px){.ed-group input[type=range]{width:70px}.ed-hint{display:none}}
+
 /* ---------- contact card ---------- */
 #contact-card{position:absolute;z-index:50;background:rgba(12,14,22,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px;box-shadow:0 20px 60px -20px rgba(0,0,0,.9);animation:rise .18s ease-out}
 .cc-title{font-family:var(--display);font-weight:600;font-size:15px;margin-bottom:4px}

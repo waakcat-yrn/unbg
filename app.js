@@ -1,4 +1,5 @@
 import { AutoModel, AutoProcessor, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+import { openEditor, compose } from './editor.js';
 
 // Models that are licensed for commercial use and verified to run in the browser.
 // `logits: true` means the model returns raw values that need a sigmoid.
@@ -121,19 +122,23 @@ async function removeBackground(file, card) {
   maskT = maskT.mul(255).to('uint8');
   const mask = await RawImage.fromTensor(maskT).resize(image.width, image.height);
 
+  // Keep the photo and the matte as two canvases so the touch-up editor can repaint the matte.
   const rgba = image.rgba();
-  const px = new Uint8ClampedArray(rgba.data);
-  const m = mask.data;
-  for (let i = 0, j = 3; i < m.length; i++, j += 4) px[j] = m[i];
-
-  const cut = document.createElement('canvas');
-  cut.width = image.width; cut.height = image.height;
-  cut.getContext('2d').putImageData(new ImageData(px, image.width, image.height), 0, 0);
+  const orig = document.createElement('canvas');
+  orig.width = image.width; orig.height = image.height;
+  orig.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.data), image.width, image.height), 0, 0);
+  const m = mask.data, mp = new Uint8ClampedArray(m.length * 4);
+  for (let i = 0, j = 0; i < m.length; i++, j += 4) { mp[j] = mp[j + 1] = mp[j + 2] = 255; mp[j + 3] = m[i]; }
+  const matte = document.createElement('canvas');
+  matte.width = image.width; matte.height = image.height;
+  matte.getContext('2d').putImageData(new ImageData(mp, image.width, image.height), 0, 0);
 
   // Free the big tensors as soon as possible.
   pixel_values.dispose?.(); output.dispose?.(); maskT.dispose?.();
 
-  card._cut = cut;
+  card._orig = orig;
+  card._mask = matte;
+  card._cut = compose(orig, matte);
   card._ms = performance.now() - t0;
   await renderCard(card);
   fillAfterRow(card);
@@ -160,7 +165,8 @@ async function renderCard(card) {
   dl.href = card._outUrl;
   dl.download = card._name.replace(/\.[^.]+$/, '') + '-nobg.png';
   dl.removeAttribute('aria-disabled');
-  $('.meta', card).textContent = `${cut.width}×${cut.height} · ${(blob.size / 1048576).toFixed(1)} MB · ${(card._ms / 1000).toFixed(1)}s on ${backendUsed.device}`;
+  $('.meta', card).textContent = `${cut.width}×${cut.height} · ${(blob.size / 1048576).toFixed(1)} MB · ${(card._ms / 1000).toFixed(1)}s on ${backendUsed.device}${card._edited ? ' · touched up' : ''}`;
+  $('.edit', card).removeAttribute('aria-disabled');
 }
 
 // ---------- revenue hooks (all optional, driven by config.js via site.js) ----------
@@ -230,6 +236,11 @@ function makeCard(file) {
     if (input) input.addEventListener('input', () => pick(input.value));
     else b.addEventListener('click', () => pick(b.dataset.bg));
   }
+
+  $('.edit', card).addEventListener('click', () => {
+    if (!card._cut) return;
+    openEditor(card, async (cut) => { card._cut = cut; card._edited = true; await renderCard(card); });
+  });
 
   $('.remove', card).addEventListener('click', () => {
     URL.revokeObjectURL(origUrl);

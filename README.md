@@ -12,6 +12,7 @@ per-photo server cost.
 - `site.js` — tiny shared script: marks the current nav item and reveals the donation / contact links when `config.js` has them.
 - `fonts/` — Plus Jakarta Sans (headings) and Hanken Grotesk (body), latin subsets, self-hosted so no font request goes to a third party. Both are under the SIL Open Font License.
 - `bg.js` — the pixel aquarium behind every page (see below) and the pixel sprites the home-page demo strip reuses.
+- `editor.js` — the Touch up editor: erase / restore brushes on the alpha matte, undo, zoom; recomposes only the brushed rectangle so large photos stay responsive.
 - `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
 - `config.js` — the only file to edit for revenue settings.
 
@@ -92,4 +93,3 @@ Not built yet, in order of likely payoff:
 
 - HEIC in Chrome/Firefox (Safari handles it natively).
 - Batch download as ZIP.
-- Edge refinement / manual touch-up brush.

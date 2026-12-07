@@ -36,5 +36,46 @@
 
   applyDonate(document);
   applyContact(document);
+
+  // Contact card: a mailto link alone does nothing on machines without a mail app, so every
+  // contact link opens a small card with the address, a Copy button, Gmail and the mail app.
+  function contactCard(anchor) {
+    const email = CFG.contactEmail;
+    let card = document.getElementById('contact-card');
+    if (card) { card.remove(); return; }
+    card = document.createElement('div');
+    card.id = 'contact-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'Contact');
+    card.innerHTML = `
+      <div class="cc-title">Say hello</div>
+      <div class="cc-email">${email}</div>
+      <div class="cc-actions">
+        <button type="button" class="btn white cc-copy">Copy address</button>
+        <a class="btn outline" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(email)}" target="_blank" rel="noopener">Open in Gmail</a>
+        <a class="btn outline" href="mailto:${email}">Mail app</a>
+      </div>
+      <div class="cc-note">Bug reports, photos that fail, ideas. Replies are human.</div>`;
+    document.body.appendChild(card);
+    const r = anchor.getBoundingClientRect();
+    const w = Math.min(340, innerWidth - 24);
+    card.style.width = w + 'px';
+    card.style.top = (r.bottom + 10 + scrollY) + 'px';
+    card.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.right - w)) + 'px';
+    const copy = card.querySelector('.cc-copy');
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(email); copy.textContent = 'Copied ✓'; }
+      catch { copy.textContent = 'Select and copy above'; }
+      setTimeout(() => { copy.textContent = 'Copy address'; }, 1800);
+    });
+    const close = (ev) => { if (!card.contains(ev.target) && ev.target !== anchor && !anchor.contains(ev.target)) { card.remove(); document.removeEventListener('click', close); } };
+    setTimeout(() => document.addEventListener('click', close), 0);
+    document.addEventListener('keydown', function esc(ev) { if (ev.key === 'Escape') { card.remove(); document.removeEventListener('keydown', esc); } });
+  }
+  if (/@/.test(CFG.contactEmail || '')) {
+    for (const a of document.querySelectorAll('a[href^="mailto:"], .contact-link')) {
+      a.addEventListener('click', (ev) => { ev.preventDefault(); contactCard(a); });
+    }
+  }
   window.UNBG = { config: CFG, isUrl, applyDonate, applyContact };
 })();

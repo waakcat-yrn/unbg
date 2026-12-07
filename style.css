@@ -206,6 +206,14 @@ details p{margin:8px 0 0;color:var(--muted)}
 .cta strong{font-size:17px}
 .cta span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 
+/* ---------- contact card ---------- */
+#contact-card{position:absolute;z-index:50;background:rgba(12,14,22,.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px;box-shadow:0 20px 60px -20px rgba(0,0,0,.9);animation:rise .18s ease-out}
+.cc-title{font-family:var(--display);font-weight:600;font-size:15px;margin-bottom:4px}
+.cc-email{font-size:15px;color:var(--accent);user-select:all;word-break:break-all;margin-bottom:12px}
+.cc-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cc-actions .btn{padding:8px 13px;font-size:13px}
+.cc-note{font-size:12px;color:var(--muted);margin-top:10px}
+
 /* ---------- footer ---------- */
 footer{position:relative;border-top:1px solid var(--line);color:var(--muted);font-size:13px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px)}
 footer::before{content:"";position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g1),var(--g2),var(--g3),transparent);opacity:.6}

@@ -58,6 +58,8 @@ ES modules need http.)
 
 ## Deploy (free)
 
+Live at https://unbg.now (GitHub Pages with a custom domain; the `CNAME` file holds the domain, DNS at the registrar points `@` to GitHub's four A records and `www` to `waakcat-yrn.github.io`).
+
 Upload the `site/` folder to any static host: Cloudflare Pages, Netlify, Vercel, GitHub Pages.
 No build step, no server, no environment variables.
 

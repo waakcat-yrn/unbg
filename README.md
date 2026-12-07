@@ -13,6 +13,7 @@ per-photo server cost.
 - `fonts/` — Plus Jakarta Sans (headings) and Hanken Grotesk (body), latin subsets, self-hosted so no font request goes to a third party. Both are under the SIL Open Font License.
 - `bg.js` — the pixel aquarium behind every page (see below) and the pixel sprites the home-page demo strip reuses.
 - `refine.js` — guided-filter refinement of the matte at full resolution; `app.js` also runs the model on the mirrored photo (GPU only) and offers a tiled "Keep everything" pass when the mask covers little of the photo.
+- `magic.js` — Magic select for the editor: SlimSAM (Apache-2.0, ~38 MB, loaded on first use) turns a scribble into an exact object mask; the photo is embedded once per edit session.
 - `editor.js` — the Touch up editor: erase / restore brushes on the alpha matte, undo, zoom; recomposes only the brushed rectangle so large photos stay responsive.
 - `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
 - `config.js` — the only file to edit for revenue settings.

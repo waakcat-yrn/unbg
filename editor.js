@@ -3,6 +3,8 @@
 // (alpha = what to keep). Erase paints alpha away, Restore paints it back; the visible cutout is
 // orig masked by mask. Only the brushed rectangle is recomposed per stroke, so big photos stay smooth.
 
+import { embedPhoto, segment } from './magic.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 
 export function compose(orig, mask, target) {
@@ -29,8 +31,13 @@ const TEMPLATE = `
     <div class="ed-group ed-tools" role="group" aria-label="Tool">
       <button type="button" data-tool="erase" class="active" title="Erase (E)">Erase</button>
       <button type="button" data-tool="restore" title="Restore (R)">Restore</button>
+      <button type="button" data-tool="magic" title="Magic select (A): scribble over an object to select it exactly">Magic</button>
       <button type="button" data-tool="move" title="Move (M)">Move</button>
     </div>
+    <span class="ed-group ed-magic" role="group" aria-label="Magic mode" hidden>
+      <button type="button" data-mode="add" class="active" title="Add the selected object to the cutout">Add</button>
+      <button type="button" data-mode="remove" title="Remove the selected object from the cutout">Remove</button>
+    </span>
     <label class="ed-group">Size <input type="range" class="ed-size" min="3" max="400" step="1"></label>
     <label class="ed-group">Soft <input type="range" class="ed-soft" min="0" max="100" value="55"></label>
     <label class="ed-group">Zoom <input type="range" class="ed-zoom" min="1" max="8" step="0.05" value="1"></label>
@@ -46,10 +53,17 @@ const TEMPLATE = `
       <div class="checker"></div>
       <canvas class="ed-ghostc"></canvas>
       <canvas class="ed-canvas"></canvas>
+      <svg class="ed-scribble" aria-hidden="true"><polyline points=""></polyline></svg>
       <div class="ed-cursor" hidden></div>
     </div>
   </div>
-  <div class="ed-hint"><b>Erase</b> paints leftover background away. <b>Restore</b> brings back what the model removed. Scroll to pan, pinch or use Zoom to get close.</div>`;
+  <div class="ed-hint"><b>Erase</b> paints leftover background away. <b>Restore</b> brings back what the model removed. <b>Magic</b> finds a whole object from a rough scribble. Scroll to pan, pinch or use Zoom to get close.</div>`;
+const HINTS = {
+  erase: '<b>Erase</b> paints leftover background away. Lower <b>Soft</b> for a hard edge, raise it for a feathered one.',
+  restore: '<b>Restore</b> paints back parts of the photo the model cut away, using the faint original underneath as a guide.',
+  magic: '<b>Magic</b>: scribble over most of an object (or just click it) and its exact outline is <b>added</b> to the cutout, or <b>removed</b> from it. Best on whole objects; use the brushes for hair and glass.',
+  move: 'Drag to pan. Ctrl or ⌘ + scroll wheel zooms around the pointer.',
+};
 
 export function openEditor(card, onApply) {
   const orig = card._orig, base = card._mask;
@@ -72,6 +86,8 @@ export function openEditor(card, onApply) {
 
   const view = $('.ed-view', root), stage = $('.ed-stage', root), cursor = $('.ed-cursor', root);
   const ghost = $('.ed-ghostc', root), disp = $('.ed-canvas', root);
+  const scribble = $('.ed-scribble', root), scribbleLine = $('polyline', scribble), hint = $('.ed-hint', root);
+  scribble.setAttribute('viewBox', `0 0 ${W} ${H}`);
   ghost.width = disp.width = W; ghost.height = disp.height = H;
   ghost.getContext('2d').drawImage(orig, 0, 0);
   const dctx = disp.getContext('2d');
@@ -145,20 +161,72 @@ export function openEditor(card, onApply) {
     last = p;
   }
 
+  // ----- magic select -----
+  let magicMode = 'add', magicBusy = false, scribblePts = null;
+  const magicSession = () => card._magic || (card._magic = embedPhoto(orig, (t) => { hint.innerHTML = t; }).catch(e => { card._magic = null; throw e; }));
+  function setHint(t) { hint.innerHTML = t; }
+  // Up to ten points spread evenly along the scribble; a tap gives one.
+  function samplePoints(pts, n = 10) {
+    if (pts.length < 3) return [pts[0]];
+    const seg = [0]; for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const L = seg[seg.length - 1]; if (L < 4) return [pts[0]];
+    const out = []; let j = 0;
+    for (let k = 0; k < n; k++) {
+      const d = L * (k + 0.5) / n; while (j < seg.length - 2 && seg[j + 1] < d) j++;
+      const t = (d - seg[j]) / Math.max(1e-6, seg[j + 1] - seg[j]);
+      out.push({ x: pts[j].x + (pts[j + 1].x - pts[j].x) * t, y: pts[j].y + (pts[j + 1].y - pts[j].y) * t });
+    }
+    return out;
+  }
+  async function magicApply(pts) {
+    if (magicBusy) return; magicBusy = true; root.classList.add('ed-busy');
+    try {
+      const session = await magicSession();
+      setHint('Finding the outline…');
+      const { mask: m, box: mb, score } = await segment(session, samplePoints(pts));
+      if (!mb) { setHint('Nothing found there. Try a longer scribble across the object.'); return; }
+      bctx.globalCompositeOperation = 'copy'; bctx.drawImage(mask, 0, 0);    // snapshot for undo
+      const bw = mb.x1 - mb.x0, bh = mb.y1 - mb.y0;
+      const mc = document.createElement('canvas'); mc.width = bw; mc.height = bh;
+      const im = new ImageData(bw, bh);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const v = m[(mb.y0 + y) * W + mb.x0 + x]; const j = (y * bw + x) * 4; im.data[j] = im.data[j + 1] = im.data[j + 2] = 255; im.data[j + 3] = v; }
+      mc.getContext('2d').putImageData(im, 0, 0);
+      mctx.save();
+      mctx.globalCompositeOperation = magicMode === 'add' ? 'source-over' : 'destination-out';
+      mctx.filter = `blur(${Math.max(0.6, Math.min(W, H) / 2000)}px)`;   // a hair of softness on the model's hard edge
+      mctx.drawImage(mc, mb.x0, mb.y0);
+      mctx.restore();
+      box = { x0: W, y0: H, x1: 0, y1: 0 };
+      const s = size; size = 4; recompose(mb.x0, mb.y0, mb.x1, mb.y1); size = s;
+      undo.push({ x: box.x0, y: box.y0, data: bctx.getImageData(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0) });
+      if (undo.length > 25) undo.shift();
+      undoBtn.disabled = false;
+      setHint(`${magicMode === 'add' ? 'Added' : 'Removed'} an object (confidence ${Math.round(score * 100)}%). Scribble the next one, or undo.`);
+    } catch (e) {
+      console.error(e); setHint(`Magic select could not run here: ${e.message || e}`);
+    } finally { magicBusy = false; root.classList.remove('ed-busy'); }
+  }
+  for (const b of root.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
+    magicMode = b.dataset.mode;
+    root.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x === b));
+  });
+
   disp.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     try { disp.setPointerCapture(ev.pointerId); } catch {}
     if (tool === 'move') { moving = { x: ev.clientX, y: ev.clientY, sx: view.scrollLeft, sy: view.scrollTop }; return; }
+    if (tool === 'magic') { if (magicBusy) return; const p = toImage(ev); scribblePts = [p]; scribbleLine.setAttribute('points', `${p.x},${p.y}`); return; }
     bctx.globalCompositeOperation = 'copy'; bctx.drawImage(mask, 0, 0); // snapshot for undo
     box = { x0: W, y0: H, x1: 0, y1: 0 }; last = null; painting = true;
     strokeTo(toImage(ev));
   });
   disp.addEventListener('pointermove', (ev) => {
     const r = disp.getBoundingClientRect();
-    cursor.hidden = tool === 'move';
+    cursor.hidden = tool === 'move' || tool === 'magic';
     cursor.style.left = (ev.clientX - r.left) + 'px'; cursor.style.top = (ev.clientY - r.top) + 'px';
     cursor.style.width = cursor.style.height = (size * r.width / W) + 'px';
     if (moving) { view.scrollLeft = moving.sx - (ev.clientX - moving.x); view.scrollTop = moving.sy - (ev.clientY - moving.y); return; }
+    if (scribblePts) { const p = toImage(ev); scribblePts.push(p); scribbleLine.setAttribute('points', scribbleLine.getAttribute('points') + ` ${p.x},${p.y}`); return; }
     if (!painting) return;
     const coalesced = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
     const events = coalesced.length ? coalesced : [ev];
@@ -166,6 +234,7 @@ export function openEditor(card, onApply) {
   });
   const end = () => {
     moving = null;
+    if (scribblePts) { const pts = scribblePts; scribblePts = null; scribbleLine.setAttribute('points', ''); magicApply(pts); return; }
     if (!painting) return;
     painting = false;
     if (box.x1 > box.x0 && box.y1 > box.y0) {
@@ -193,6 +262,9 @@ export function openEditor(card, onApply) {
     tool = t;
     root.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
     root.dataset.tool = t;
+    $('.ed-magic', root).hidden = t !== 'magic';
+    setHint(HINTS[t] || HINTS.erase);
+    if (t === 'magic') magicSession().then(() => { if (tool === 'magic') setHint(HINTS.magic); }).catch(e => setHint(`Magic select could not load: ${e.message || e}`));
   }
   setTool('erase');
   sizeEl.addEventListener('input', () => { size = +sizeEl.value; });
@@ -212,7 +284,7 @@ export function openEditor(card, onApply) {
     if (ev.target.tagName === 'INPUT') return;
     const k = ev.key.toLowerCase();
     if (k === 'escape') close();
-    else if (k === 'e') setTool('erase'); else if (k === 'r') setTool('restore'); else if (k === 'm') setTool('move');
+    else if (k === 'e') setTool('erase'); else if (k === 'r') setTool('restore'); else if (k === 'm') setTool('move'); else if (k === 'a') setTool('magic');
     else if (k === '[') { size = Math.max(3, Math.round(size / 1.2)); sizeEl.value = size; }
     else if (k === ']') { size = Math.min(+sizeEl.max, Math.round(size * 1.2)); sizeEl.value = size; }
     else if (k === 'z' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); doUndo(); }

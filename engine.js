@@ -3,6 +3,7 @@
 // processed) or on the page itself, in the few browsers where a worker cannot reach the GPU.
 import { AutoModel, AutoProcessor, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 import { refineMatte } from './refine.js';
+import { embedPhoto, segment } from './magic.js';
 
 env.allowLocalModels = false;
 
@@ -188,5 +189,19 @@ export function createEngine(emit) {
     return { alpha: refineMatte(rgba, union, W, H), ...info() };
   }
 
-  return { configure(p) { prefs = { hd: !!p.hd, remembered: { ...(p.remembered || {}) } }; }, load: async () => { await load(); return info(); }, reset, remove, everything, info };
+  // ----- Magic select (editor): the photo is read once per session and kept here, scribbles come and go -----
+  const magicSessions = new Map(); let magicSeq = 0;
+  async function magicEmbed(rgba, W, H, onText = () => {}) {
+    const session = await embedPhoto(rgba, W, H, onText);
+    const id = ++magicSeq; magicSessions.set(id, session);
+    return { id };
+  }
+  async function magicSegment(id, points) {
+    const session = magicSessions.get(id);
+    if (!session) throw new Error('this photo is no longer loaded for Magic select; open the editor again');
+    return segment(session, points);
+  }
+  const magicDrop = (id) => { magicSessions.delete(id); };
+
+  return { magicEmbed, magicSegment, magicDrop, configure(p) { prefs = { hd: !!p.hd, remembered: { ...(p.remembered || {}) } }; }, load: async () => { await load(); return info(); }, reset, remove, everything, info };
 }

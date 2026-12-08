@@ -2,6 +2,7 @@
 // model, Apache-2.0) that turns a rough scribble over an object into that object's exact outline.
 // The photo is read once per editing session (the expensive step); each scribble after that is quick.
 // Like everything else on the site it runs in the browser; the model is downloaded once and cached.
+// No DOM in here: it takes RGBA bytes, so it runs inside the worker (see engine.js) and the editor stays smooth.
 import { SamModel, AutoProcessor, RawImage, Tensor } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 
 const ID = 'Xenova/slimsam-77-uniform';
@@ -40,15 +41,13 @@ export function loadMagic(onProgress = () => {}) {
   return loading;
 }
 
-function canvasToRaw(c) { return new RawImage(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4); }
-
-/** Reads the photo once; returns a session that `segment` can be called on many times. */
-export async function embedPhoto(orig, onProgress = () => {}) {
+/** Reads the photo (RGBA bytes, W×H) once; returns a session that `segment` can be called on many times. */
+export async function embedPhoto(rgba, W, H, onProgress = () => {}) {
   const { model, processor } = await loadMagic(onProgress);
   onProgress('Reading the photo… a few seconds');
-  const inputs = await processor(canvasToRaw(orig));
+  const inputs = await processor(new RawImage(rgba, W, H, 4));
   const embeddings = await model.get_image_embeddings(inputs);
-  return { model, processor, inputs, embeddings, W: orig.width, H: orig.height };
+  return { model, processor, inputs, embeddings, W, H };
 }
 
 /** points: [{x, y}] in photo pixels, all on the object. Returns { mask: Uint8Array(W*H) of 0/255, score, box }. */

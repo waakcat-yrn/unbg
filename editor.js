@@ -3,7 +3,6 @@
 // (alpha = what to keep). Erase paints alpha away, Restore paints it back; the visible cutout is
 // orig masked by mask. Only the brushed rectangle is recomposed per stroke, so big photos stay smooth.
 
-import { embedPhoto, segment } from './magic.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 
@@ -65,7 +64,7 @@ const HINTS = {
   move: 'Drag to pan. Ctrl or ⌘ + scroll wheel zooms around the pointer.',
 };
 
-export function openEditor(card, onApply) {
+export function openEditor(card, onApply, magic) {
   const orig = card._orig, base = card._mask;
   if (!orig || !base) return;
   const W = orig.width, H = orig.height;
@@ -163,7 +162,7 @@ export function openEditor(card, onApply) {
 
   // ----- magic select -----
   let magicMode = 'add', magicBusy = false, scribblePts = null;
-  const magicSession = () => card._magic || (card._magic = embedPhoto(orig, (t) => { hint.innerHTML = t; }).catch(e => { card._magic = null; throw e; }));
+  const magicSession = () => card._magic || (card._magic = magic.embed(orig, (t) => { hint.innerHTML = t; }).catch(e => { card._magic = null; throw e; }));
   function setHint(t) { hint.innerHTML = t; }
   // Up to ten points spread evenly along the scribble; a tap gives one.
   function samplePoints(pts, n = 10) {
@@ -183,7 +182,7 @@ export function openEditor(card, onApply) {
     try {
       const session = await magicSession();
       setHint('Finding the outline…');
-      const { mask: m, box: mb, score } = await segment(session, samplePoints(pts));
+      const { mask: m, box: mb, score } = await magic.segment(session, samplePoints(pts));
       if (!mb) { setHint('Nothing found there. Try a longer scribble across the object.'); return; }
       bctx.globalCompositeOperation = 'copy'; bctx.drawImage(mask, 0, 0);    // snapshot for undo
       const bw = mb.x1 - mb.x0, bh = mb.y1 - mb.y0;

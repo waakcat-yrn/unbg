@@ -46,13 +46,14 @@ function rememberedBackends() {
   return r;
 }
 
-// Both flavours answer the same calls: configure(prefs), load(), reset(), remove({rgba, W, H}), everything({rgba, W, H, alpha}, onTile).
+// Both flavours answer the same calls: configure(prefs), load(), reset(), remove({rgba, W, H}), everything({rgba, W, H, alpha}, onTile),
+// and for the editor magicEmbed({rgba, W, H}, onText) → handle, magicSegment(handle, points), magicDrop(handle).
 function remoteEngine(worker) {
   let seq = 0; const pending = new Map();
   worker.onmessage = ({ data }) => {
     if (data.type === 'event') return onEngineEvent(data.ev);
     const p = pending.get(data.id); if (!p) return;
-    if (data.type === 'progress') return p.onProgress?.(data.n, data.total);
+    if (data.type === 'progress') return p.onProgress?.(data);
     pending.delete(data.id);
     if (data.type === 'result') p.resolve(data.result); else p.reject(new Error(data.message));
   };
@@ -67,7 +68,10 @@ function remoteEngine(worker) {
     load: () => call('load'),
     reset: () => call('reset'),
     remove: ({ rgba, W, H }) => call('remove', { rgba, W, H }, [rgba.buffer]),
-    everything: ({ rgba, W, H, alpha }, onTile) => call('everything', { rgba, W, H, alpha }, [rgba.buffer], onTile),
+    everything: ({ rgba, W, H, alpha }, onTile) => call('everything', { rgba, W, H, alpha }, [rgba.buffer], (d) => onTile?.(d.n, d.total)),
+    magicEmbed: ({ rgba, W, H }, onText) => call('magicEmbed', { rgba, W, H }, [rgba.buffer], (d) => onText?.(d.text)),
+    magicSegment: (handle, points) => call('magicSegment', { id: handle.id, points }),
+    magicDrop: (handle) => call('magicDrop', { id: handle.id }),
   };
 }
 function localEngine(eng) {
@@ -77,6 +81,9 @@ function localEngine(eng) {
     reset: () => eng.reset(),
     remove: ({ rgba, W, H }) => eng.remove(rgba, W, H),
     everything: ({ rgba, W, H, alpha }, onTile) => eng.everything(rgba, W, H, alpha, onTile),
+    magicEmbed: ({ rgba, W, H }, onText) => eng.magicEmbed(rgba, W, H, onText),
+    magicSegment: (handle, points) => eng.magicSegment(handle.id, points),
+    magicDrop: async (handle) => eng.magicDrop(handle.id),
   };
 }
 async function hasWebGPU() {
@@ -157,6 +164,12 @@ function matteCanvas(alpha, W, H) {
   matte.getContext('2d').putImageData(new ImageData(mp, W, H), 0, 0);
   return matte;
 }
+
+// Magic select for the editor, through the same engine (so the slow photo read happens off the page too).
+const magic = {
+  embed: async (orig, onText) => (await enginePromise).magicEmbed({ rgba: pixelsOf(orig), W: orig.width, H: orig.height }, onText),
+  segment: async (handle, points) => (await enginePromise).magicSegment(handle, points),
+};
 
 async function removeBackground(file, card) {
   const eng = await enginePromise;
@@ -294,7 +307,7 @@ function makeCard(file) {
 
   $('.edit', card).addEventListener('click', () => {
     if (!card._cut) return;
-    openEditor(card, async (cut) => { card._cut = cut; card._edited = true; await renderCard(card); });
+    openEditor(card, async (cut) => { card._cut = cut; card._edited = true; await renderCard(card); }, magic);
   });
 
   $('.more', card).addEventListener('click', () => {

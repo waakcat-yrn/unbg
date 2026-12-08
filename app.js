@@ -92,7 +92,8 @@ function loadModel() {
               else if (total) prepare();
             } else if (p.status === 'done' && p.file) {
               files[p.file] = { ...files[p.file], done: true };
-              if (Object.values(files).every(f => f.done)) prepare();   // every file is on the device: what follows is set-up, with no byte count to show
+              const all = Object.values(files);
+              if (all.every(f => f.done) && all.some(f => (f.total || 0) > 5e6)) prepare();   // the model file itself is on the device: what follows is set-up, with no byte count to show
             } else if (p.status === 'ready') prepare();
           };
           const { device, dtype, ...extra } = b;

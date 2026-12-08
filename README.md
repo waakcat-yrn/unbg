@@ -12,11 +12,12 @@ per-photo server cost.
 - `site.js` — tiny shared script: marks the current nav item and reveals the donation / contact links when `config.js` has them.
 - `fonts/` — Plus Jakarta Sans (headings) and Hanken Grotesk (body), latin subsets, self-hosted so no font request goes to a third party. Both are under the SIL Open Font License.
 - `bg.js` — the pixel aquarium behind every page (see below) and the pixel sprites the home-page demo strip reuses.
-- HD mode: on computers whose GPU reports at least 8 storage buffers per shader stage, `app.js` loads `jiabins0303/birefnet-lite-1024-webgpu` (the same network at 1024 px, MIT, ~115 MB) instead of the 512 px model; phones, WebAssembly and any failure fall back to the fast model, and a footer toggle overrides the choice. BEN2 was tried and is blocked by a WebGPU LayerNorm shader bug in onnxruntime-web 1.2x.
-- `refine.js` — guided-filter refinement of the matte at full resolution; `app.js` also runs the model on the mirrored photo (GPU only) and offers a tiled "Keep everything" pass when the mask covers little of the photo.
+- HD mode: on computers whose GPU reports at least 8 storage buffers per shader stage, the engine loads `jiabins0303/birefnet-lite-1024-webgpu` (the same network at 1024 px, MIT, ~115 MB) instead of the 512 px model; phones, WebAssembly and any failure fall back to the fast model, and a footer toggle overrides the choice. BEN2 was tried and is blocked by a WebGPU LayerNorm shader bug in onnxruntime-web 1.2x.
+- `engine.js` — the whole pipeline with no DOM in it (model loading and backend fallback, the mirrored pass, the tiled "Keep everything" pass, the matte refinement). `worker.js` runs it in a Web Worker so the page never freezes while a photo is processed; `app.js` falls back to running the engine on the page only where the page has WebGPU and the worker does not.
+- `refine.js` — guided-filter refinement of the matte at full resolution, on raw RGBA bytes.
 - `magic.js` — Magic select for the editor: SlimSAM (Apache-2.0, ~38 MB, loaded on first use) turns a scribble into an exact object mask; the photo is embedded once per edit session.
 - `editor.js` — the Touch up editor: erase / restore brushes on the alpha matte, undo, zoom; recomposes only the brushed rectangle so large photos stay responsive.
-- `app.js` — loads the model with Transformers.js, runs it on WebGPU (falls back to CPU), composites the cutout at the original size, renders cards, loads the ad unit if configured.
+- `app.js` — decodes the photo, hands its pixels to the engine (worker or page), composites the cutout at the original size, renders cards, keeps the quality/backends preferences in localStorage, loads the ad unit if configured.
 - `config.js` — the only file to edit for revenue settings.
 
 ## Look and feel
@@ -43,11 +44,11 @@ tagged AGPL-3.0, so it is left commented out in `app.js` until the licence is ch
 
 The mask is predicted at 512×512 and then upscaled to the photo's real size, so the download is
 always the original resolution. Edges on very large photos are a little softer than a 1024-px model
-would give; swapping the model is a one-line change in `MODELS` in `app.js`.
+would give; swapping the model is a one-line change in `MODELS` in `engine.js`.
 
 ## Backends
 
-`app.js` tries WebGPU fp16, then WebGPU fp32, then WASM (CPU) fp32. A backend that loads but fails
+`engine.js` tries WebGPU fp16, then WebGPU fp32, then WASM (CPU) fp32. A backend that loads but fails
 on the first photo is skipped, and the working one is remembered in `localStorage`.
 Measured on an Apple-silicon Mac in Chrome: ~1.3 s per photo on WebGPU, ~8 s on CPU.
 

@@ -1,36 +1,14 @@
-import { AutoModel, AutoProcessor, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
 import { openEditor, compose } from './editor.js';
-import { refineMatte } from './refine.js';
 
-// Models that are licensed for commercial use and verified to run in the browser.
-// `logits: true` means the model returns raw values that need a sigmoid.
-// Each lists the backends to try in order; a backend that loads but fails on the first photo is skipped too.
-const MODELS = {
-  // Fast: everywhere. MIT, ~100 MB fp16, 512×512 input, mask upscaled to the original photo size.
-  lite512: { id: 'studioludens/birefnet-lite-512', logits: true, label: 'Fast', backends: [
-    { device: 'webgpu', dtype: 'fp16' }, { device: 'webgpu', dtype: 'fp32' }, { device: 'wasm', dtype: 'fp32' },
-  ] },
-  // HD: the same network at 1024×1024 in an export patched to run on WebGPU (MIT, ~115 MB fp16).
-  // Four times the work, so computers with a GPU only; finer edges, and far better at photos with several things in them.
-  lite1024: { id: 'jiabins0303/birefnet-lite-1024-webgpu', logits: true, hd: true, label: 'HD', backends: [
-    { device: 'webgpu', dtype: 'fp32', model_file_name: 'model_fp16' },   // the file is already fp16; this stops a dtype suffix being added
-  ] },
-};
-let MODEL = MODELS.lite512;
-const rememberKey = () => 'unbg.backend.' + MODEL.id;
+// The model, the mirrored pass, the tiled pass and the edge refinement all live in engine.js, which
+// normally runs inside a Web Worker so the page stays responsive while a photo is processed. Where a
+// worker cannot reach the GPU (and the page can), the same engine runs on the page instead.
 
 // ---------- quality: HD on computers with a capable GPU, Fast on phones or when HD has failed here before ----------
 const QUALITY_KEY = 'unbg.quality', HD_FAILED_KEY = 'unbg.hd.failed';
 const isMobile = navigator.userAgentData?.mobile ?? (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900));
-let hdCapable = null;
-async function canHD() {
-  if (hdCapable !== null) return hdCapable;
-  try {
-    const ad = navigator.gpu && await navigator.gpu.requestAdapter();
-    hdCapable = !!ad && ad.limits.maxStorageBuffersPerShaderStage >= 8;
-  } catch { hdCapable = false; }
-  return hdCapable;
-}
+let hdCapable = false;
+async function canHD() { await enginePromise; return hdCapable; }
 async function wantHD() {
   const pref = localStorage.getItem(QUALITY_KEY);
   if (pref === 'fast') return false;
@@ -38,16 +16,10 @@ async function wantHD() {
   return canHD();
 }
 
-env.allowLocalModels = false;
-
 const $ = (s, r = document) => r.querySelector(s);
 const drop = $('#drop'), fileInput = $('#file'), results = $('#results');
 const status = $('#status'), statusText = $('#status-text'), barFill = $('#bar-fill');
 const tpl = $('#card-tpl');
-
-// ---------- model loading ----------
-let modelPromise = null;
-let backendUsed = null;
 
 let statusToken = 0;
 function setStatus(text, pct = null, error = false) {
@@ -59,132 +31,124 @@ function setStatus(text, pct = null, error = false) {
   if (pct !== null && pct !== 'busy') { const p = `${Math.max(0, Math.min(100, pct))}%`; barFill.style.width = p; const fish = $('#bar-fish'); if (fish) fish.style.left = p; }
 }
 
+// ---------- the engine: in a worker when it can be, on the page otherwise ----------
+let engineInfo = { hd: false, label: 'Fast', device: '' };   // what is loaded right now, for the meta line and the toggle
+let inWorker = false;
+
+function onEngineEvent(ev) {
+  if (ev.type === 'status') setStatus(ev.text, ev.pct, ev.error);
+  else if (ev.type === 'remember') { if (ev.value == null) localStorage.removeItem(ev.key); else localStorage.setItem(ev.key, ev.value); }
+  else if (ev.type === 'hdFailed') { localStorage.setItem(HD_FAILED_KEY, '1'); localStorage.removeItem(QUALITY_KEY); }
+}
+function rememberedBackends() {
+  const r = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('unbg.backend.')) r[k] = localStorage.getItem(k); }
+  return r;
+}
+
+// Both flavours answer the same calls: configure(prefs), load(), reset(), remove({rgba, W, H}), everything({rgba, W, H, alpha}, onTile).
+function remoteEngine(worker) {
+  let seq = 0; const pending = new Map();
+  worker.onmessage = ({ data }) => {
+    if (data.type === 'event') return onEngineEvent(data.ev);
+    const p = pending.get(data.id); if (!p) return;
+    if (data.type === 'progress') return p.onProgress?.(data.n, data.total);
+    pending.delete(data.id);
+    if (data.type === 'result') p.resolve(data.result); else p.reject(new Error(data.message));
+  };
+  worker.onerror = (e) => { for (const p of pending.values()) p.reject(e.error || new Error(e.message || 'worker failed')); pending.clear(); };
+  const call = (op, args, transfer = [], onProgress) => new Promise((resolve, reject) => {
+    const id = ++seq; pending.set(id, { resolve, reject, onProgress });
+    worker.postMessage({ id, op, args }, transfer);
+  });
+  return {
+    hello: () => call('hello'),
+    configure: (prefs) => call('configure', { prefs }),
+    load: () => call('load'),
+    reset: () => call('reset'),
+    remove: ({ rgba, W, H }) => call('remove', { rgba, W, H }, [rgba.buffer]),
+    everything: ({ rgba, W, H, alpha }, onTile) => call('everything', { rgba, W, H, alpha }, [rgba.buffer], onTile),
+  };
+}
+function localEngine(eng) {
+  return {
+    configure: async (prefs) => eng.configure(prefs),
+    load: () => eng.load(),
+    reset: () => eng.reset(),
+    remove: ({ rgba, W, H }) => eng.remove(rgba, W, H),
+    everything: ({ rgba, W, H, alpha }, onTile) => eng.everything(rgba, W, H, alpha, onTile),
+  };
+}
 async function hasWebGPU() {
   try { return !!navigator.gpu && !!(await navigator.gpu.requestAdapter()); } catch { return false; }
 }
+const enginePromise = (async () => {
+  const gpuHere = await hasWebGPU();
+  let worker;
+  try {
+    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const remote = remoteEngine(worker);
+    const hi = await Promise.race([
+      remote.hello(),
+      new Promise((_, rej) => { worker.addEventListener('error', (e) => rej(e.error || new Error(e.message || 'worker failed to start'))); }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('worker took too long to start')), 60000)),
+    ]);
+    if (gpuHere && !hi.gpu) throw new Error('WebGPU is not available in workers here');
+    hdCapable = hi.hd; inWorker = true;
+    return remote;
+  } catch (e) {
+    console.warn('Running the model on the page instead of a worker:', e);
+    worker?.terminate();
+    const { createEngine, gpuInfo } = await import('./engine.js');
+    hdCapable = (await gpuInfo()).hd;
+    return localEngine(createEngine(onEngineEvent));
+  }
+})();
 
+// ---------- model loading ----------
+let loadPromise = null;
 function loadModel() {
-  if (modelPromise) return modelPromise;
-  modelPromise = (async () => {
-    const gpu = await hasWebGPU();
-    const order = (await wantHD()) ? [MODELS.lite1024, MODELS.lite512] : [MODELS.lite512];
-    let lastErr;
-    for (const m of order) {
-      MODEL = m;
-      let candidates = m.backends.filter(b => gpu || b.device !== 'webgpu');
-      const remembered = localStorage.getItem(rememberKey());
-      if (remembered) {
-        const i = candidates.findIndex(b => b.device + '/' + b.dtype === remembered);
-        if (i > 0) candidates = candidates.slice(i);
-      }
-      for (const b of candidates) {
-        try {
-          setStatus(`Loading the ${m.label} model (${b.device})…`, 'busy');
-          const files = {};
-          let preparing = false;
-          const progress_callback = (p) => {
-            const prepare = () => { if (!preparing) { preparing = true; setStatus('Preparing the model for your device… the first time can take up to a minute', 'busy'); } };
-            if (p.status === 'progress' && p.file) {
-              files[p.file] = { ...files[p.file], loaded: p.loaded, total: p.total };
-              let loaded = 0, total = 0;
-              for (const f of Object.values(files)) { loaded += f.loaded || 0; total += f.total || 0; }
-              if (total && loaded < total * 0.995) setStatus(`Downloading the ${m.label} model… ${(loaded / 1048576).toFixed(0)} / ${(total / 1048576).toFixed(0)} MB · one time only, it is kept on your device`, loaded / total * 100);
-              else if (total) prepare();
-            } else if (p.status === 'done' && p.file) {
-              files[p.file] = { ...files[p.file], done: true };
-              const all = Object.values(files);
-              if (all.every(f => f.done) && all.some(f => (f.total || 0) > 5e6)) prepare();   // the model file itself is on the device: what follows is set-up, with no byte count to show
-            } else if (p.status === 'ready') prepare();
-          };
-          const { device, dtype, ...extra } = b;
-          const [model, processor] = await Promise.all([
-            AutoModel.from_pretrained(m.id, { device, dtype, ...extra, progress_callback }),
-            AutoProcessor.from_pretrained(m.id),
-          ]);
-          backendUsed = b;
-          setStatus(`Ready${m.hd ? ' in HD' : ''}. Drop a photo in the tank.`, 100);
-          const tok = statusToken;
-          setTimeout(() => { if (statusToken === tok) status.hidden = true; }, 1800);
-          updateQualityToggle();
-          return { model, processor, backend: b };
-        } catch (e) {
-          console.warn(`${m.label} on ${b.device}/${b.dtype} failed:`, e);
-          lastErr = e;
-        }
-      }
-      if (m.hd) { localStorage.setItem(HD_FAILED_KEY, '1'); console.warn('HD model unavailable here, using the fast one'); }
-    }
-    modelPromise = null;
-    setStatus(`Could not start the model: ${lastErr?.message || lastErr}`, null, true);
-    throw lastErr;
+  if (loadPromise) return loadPromise;
+  loadPromise = (async () => {
+    const eng = await enginePromise;
+    await eng.configure({ hd: await wantHD(), remembered: rememberedBackends() });
+    try {
+      engineInfo = await eng.load();
+      const tok = statusToken;
+      setTimeout(() => { if (statusToken === tok) status.hidden = true; }, 1800);
+      updateQualityToggle();
+      return engineInfo;
+    } catch (e) { loadPromise = null; throw e; }
   })();
-  return modelPromise;
+  return loadPromise;
 }
-
-// Drop the loaded model so the next photo loads afresh (after a quality change or a failure).
+// Drop the loaded model so the next photo loads afresh (after a quality change).
 async function resetModel() {
-  const p = modelPromise; modelPromise = null;
-  try { const { model } = await p; await model.dispose?.(); } catch {}
+  const eng = await enginePromise;
+  loadPromise = null;
+  await eng.reset();
 }
 
 // ---------- processing ----------
-// Runs the model; if this backend cannot execute the graph (GPU limits, out of memory), drop to the next one and retry.
-async function runModel(pixel_values) {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const { model, processor, backend } = await loadModel();
-    try {
-      const inputName = model.sessions?.model?.inputNames?.[0] || 'input_image';
-      const out = await model({ [inputName]: pixel_values });
-      localStorage.setItem(rememberKey(), backend.device + '/' + backend.dtype);
-      return { out: out[Object.keys(out)[0]], processor };
-    } catch (e) {
-      console.warn(`Inference failed on ${MODEL.label} ${backend.device}/${backend.dtype}`, e);
-      const next = MODEL.backends[MODEL.backends.indexOf(backend) + 1];
-      if (next) localStorage.setItem(rememberKey(), next.device + '/' + next.dtype);
-      else if (MODEL.hd) { localStorage.setItem(HD_FAILED_KEY, '1'); localStorage.removeItem(QUALITY_KEY); }
-      else throw e;
-      await resetModel();
-    }
+// Decode the photo to a canvas at its full size (orientation applied), as the browser sees it.
+async function decodeImage(file) {
+  let img;
+  try { img = await createImageBitmap(file); }
+  catch {
+    img = await new Promise((res, rej) => {
+      const i = new Image(), u = URL.createObjectURL(file);
+      i.onload = () => { URL.revokeObjectURL(u); res(i); };
+      i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('this file is not an image the browser can open')); };
+      i.src = u;
+    });
   }
-}
-
-// Runs the model and returns the soft matte at model resolution (values 0..1).
-// On the GPU path the photo is also run mirrored and the two mattes are averaged: errors that depend on
-// where an object sits left-to-right cancel out, and edges get steadier. On the CPU path one pass is enough.
-async function predictMatte(image, mirrorToo) {
-  const { processor } = await loadModel();
-  const { pixel_values } = await processor(image);
-  const { out } = await runModel(pixel_values);
-  let t = out[0]; if (MODEL.logits) t = t.sigmoid();
-  const [, h, w] = t.dims; const a = Float32Array.from(t.data);
-  pixel_values.dispose?.(); out.dispose?.(); t.dispose?.();
-  if (mirrorToo && !MODEL.hd && backendUsed?.device === 'webgpu') {
-    const { pixel_values: pv2 } = await processor(mirrorImage(image));
-    const { out: out2 } = await runModel(pv2);
-    let t2 = out2[0]; if (MODEL.logits) t2 = t2.sigmoid();
-    const d = t2.data;
-    // keep the stronger of the two: where the passes disagree about an object, averaging would leave it half-transparent
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, m = d[y * w + (w - 1 - x)]; if (m > a[i]) a[i] = m; }
-    pv2.dispose?.(); out2.dispose?.(); t2.dispose?.();
-  }
-  return { a, w, h };
-}
-function canvasToRaw(c) { return new RawImage(c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4); }
-function rawToCanvas(image) {
-  const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
-  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(image.rgba().data), image.width, image.height), 0, 0);
+  const c = document.createElement('canvas');
+  c.width = img.width || img.naturalWidth; c.height = img.height || img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  img.close?.();
   return c;
 }
-function mirrorImage(image) {
-  const src = rawToCanvas(image), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-  const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
-  return canvasToRaw(c);
-}
-// Model-resolution matte → full photo size, as one byte per pixel.
-async function upscaleMatte(a, w, h, W, H) {
-  const small = new RawImage(Uint8ClampedArray.from(a, v => v * 255), w, h, 1);
-  return (await small.resize(W, H)).data;
-}
+const pixelsOf = (canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
 function matteCanvas(alpha, W, H) {
   const mp = new Uint8ClampedArray(alpha.length * 4);
   for (let i = 0, j = 0; i < alpha.length; i++, j += 4) { mp[j] = mp[j + 1] = mp[j + 2] = 255; mp[j + 3] = alpha[i]; }
@@ -193,22 +157,22 @@ function matteCanvas(alpha, W, H) {
   matte.getContext('2d').putImageData(new ImageData(mp, W, H), 0, 0);
   return matte;
 }
-const coverage = (alpha) => { let n = 0; for (let i = 0; i < alpha.length; i++) if (alpha[i] > 128) n++; return n / alpha.length; };
 
 async function removeBackground(file, card) {
+  const eng = await enginePromise;
   await loadModel();
   const t0 = performance.now();
 
-  const image = await RawImage.fromBlob(file);
-  const W = image.width, H = image.height;
-  const orig = rawToCanvas(image);
-  const { a, w, h } = await predictMatte(image, true);
-  // Matte at model resolution → the ORIGINAL size (output stays full HD) → re-fitted to the photo's edges.
-  const alpha = refineMatte(orig, await upscaleMatte(a, w, h, W, H), W, H);
+  const orig = await decodeImage(file);
+  const W = orig.width, H = orig.height;
+  // The pixels go to the engine (handed over, not copied); the matte comes back at the photo's full size.
+  const r = await eng.remove({ rgba: pixelsOf(orig), W, H });
+  engineInfo = { hd: r.hd, label: r.label, device: r.device }; updateQualityToggle();
+  const alpha = r.alpha;
   const matte = matteCanvas(alpha, W, H);
-  card._alpha = alpha; card._hd = MODEL.hd;
+  card._alpha = alpha; card._hd = r.hd; card._device = r.device;
   // A single-subject model on a photo full of things keeps the one it finds most striking: offer the slower pass.
-  $('.more', card).hidden = coverage(alpha) >= 0.15;
+  $('.more', card).hidden = r.coverage >= 0.15;
 
   card._orig = orig;
   card._mask = matte;
@@ -220,28 +184,16 @@ async function removeBackground(file, card) {
   document.dispatchEvent(new CustomEvent('unbg:done'));
 }
 
-// "Keep everything": the model on its own keeps one subject per picture, so run it again on six
-// overlapping tiles, where each thing is the subject of its own tile, and keep the union of all the mattes.
+// "Keep everything": the engine runs the model again on six overlapping tiles and keeps the union of the mattes.
 async function keepEverything(card) {
+  const eng = await enginePromise;
   const orig = card._orig, W = orig.width, H = orig.height;
-  const union = new Uint8ClampedArray(card._alpha);
-  const cols = 3, rows = 2, ov = .25, total = cols * rows;
-  const tw = Math.round(W / (cols - (cols - 1) * ov)), th = Math.round(H / (rows - (rows - 1) * ov));
   const label = $('.spinner span', card);
-  card.classList.remove('done'); label.textContent = `Looking for more objects… 0/${total}`;
+  card.classList.remove('done'); label.textContent = 'Looking for more objects…';
   $('.more', card).hidden = true;
   const t0 = performance.now();
-  let n = 0;
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const x0 = Math.min(Math.round(c * tw * (1 - ov)), W - tw), y0 = Math.min(Math.round(r * th * (1 - ov)), H - th);
-    const g = document.createElement('canvas'); g.width = tw; g.height = th;
-    g.getContext('2d').drawImage(orig, x0, y0, tw, th, 0, 0, tw, th);
-    const { a, w, h } = await predictMatte(canvasToRaw(g), false);
-    const d = await upscaleMatte(a, w, h, tw, th);
-    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const i = (y0 + y) * W + x0 + x, v = d[y * tw + x]; if (v > union[i]) union[i] = v; }
-    label.textContent = `Looking for more objects… ${++n}/${total}`;
-  }
-  const alpha = refineMatte(orig, union, W, H);
+  const r = await eng.everything({ rgba: pixelsOf(orig), W, H, alpha: card._alpha }, (n, total) => { label.textContent = `Looking for more objects… ${n}/${total}`; });
+  const alpha = r.alpha;
   card._alpha = alpha; card._mask = matteCanvas(alpha, W, H); card._cut = compose(orig, card._mask);
   card._everything = true; card._ms += performance.now() - t0;
   await renderCard(card);
@@ -268,7 +220,7 @@ async function renderCard(card) {
   dl.href = card._outUrl;
   dl.download = card._name.replace(/\.[^.]+$/, '') + '-nobg.png';
   dl.removeAttribute('aria-disabled');
-  $('.meta', card).textContent = `${cut.width}×${cut.height} · ${(blob.size / 1048576).toFixed(1)} MB · ${(card._ms / 1000).toFixed(1)}s on ${backendUsed.device}${card._hd ? ' · HD' : ''}${card._everything ? ' · everything' : ''}${card._edited ? ' · touched up' : ''}`;
+  $('.meta', card).textContent = `${cut.width}×${cut.height} · ${(blob.size / 1048576).toFixed(1)} MB · ${(card._ms / 1000).toFixed(1)}s on ${card._device || engineInfo.device}${card._hd ? ' · HD' : ''}${card._everything ? ' · everything' : ''}${card._edited ? ' · touched up' : ''}`;
   $('.edit', card).removeAttribute('aria-disabled');
 }
 
@@ -397,21 +349,21 @@ document.addEventListener('paste', (e) => {
 // Footer toggle between HD and Fast; shown only where HD can run at all.
 function updateQualityToggle() {
   for (const b of document.querySelectorAll('.hd-toggle')) {
-    const hd = MODEL.hd;
+    const hd = engineInfo.hd;
     b.textContent = hd ? 'Quality: HD' : 'Quality: Fast';
     b.setAttribute('aria-pressed', String(hd));
     b.title = hd ? 'HD: finer edges, a few seconds per photo. Click for the faster model.' : 'Fast model. Click for HD (computers with a GPU, one extra download).';
   }
 }
 canHD().then(ok => { for (const b of document.querySelectorAll('.hd-toggle')) { b.hidden = !ok; b.addEventListener('click', async () => {
-  const toHD = !MODEL.hd;
+  const toHD = !engineInfo.hd;
   localStorage.setItem(QUALITY_KEY, toHD ? 'hd' : 'fast');
   if (toHD) localStorage.removeItem(HD_FAILED_KEY);
   await resetModel();
   loadModel().catch(() => {});
 }); } });
 
-window.__unbg = { predictMatte, upscaleMatte, refineMatte, rawToCanvas, canvasToRaw, matteCanvas, RawImage };   // for testing in the console
+window.__unbg = { engine: () => enginePromise, inWorker: () => inWorker, info: () => engineInfo, decodeImage, pixelsOf, matteCanvas };   // for testing in the console
 
 // Start downloading the model in the background once the page is idle, so the first photo is quick.
 if (location.search.includes('nowarm')) { /* testing: skip warm-up */ }

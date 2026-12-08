@@ -3,16 +3,15 @@
 // filter (He, Sun & Tang) re-fits the matte to the photo's own edges: it is cheap (O(pixels)), keeps soft
 // transitions where the photo is soft, and snaps the cut to hard edges where the photo has them.
 
-/** @param {HTMLCanvasElement} orig the photo
+/** @param {Uint8ClampedArray} px the photo as RGBA bytes (no DOM needed, so this also runs in a worker)
  *  @param {Uint8ClampedArray} alpha matte, one byte per pixel
  *  @returns {Uint8ClampedArray} refined matte, same size */
-export function refineMatte(orig, alpha, W, H, { work = 1000, radius = 350, eps = 0.0003, trim = 0.06 } = {}) {
+export function refineMatte(px, alpha, W, H, { work = 1000, radius = 350, eps = 0.0003, trim = 0.06 } = {}) {
   const s = Math.max(1, Math.round(Math.min(W, H) / work));       // coefficients are solved at ~`work` px (fast guided filter)
   const w = Math.ceil(W / s), h = Math.ceil(H / s);
   const R = Math.max(2, Math.round(Math.min(W, H) / radius));     // window radius in photo pixels
   const r = Math.max(1, Math.round(R / s));
   // guide: luminance 0..1 at full resolution
-  const px = orig.getContext('2d').getImageData(0, 0, W, H).data;
   const I = new Float32Array(W * H);
   for (let i = 0, j = 0; i < W * H; i++, j += 4) I[i] = (px[j] * 0.299 + px[j + 1] * 0.587 + px[j + 2] * 0.114) / 255;
   // downsample guide and matte by block averaging
